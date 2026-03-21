@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DARK MATTER — Yield Farm</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕳</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap">
+<script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  --void:     #01000A;
+  --void2:    #080612;
+  --void3:    #0F0A1A;
+  --plasma:   #FF6B1A;
+  --corona:   #FF2020;
+  --sing:     #FFFFFF;
+  --accretion:#FFB830;
+  --photon:   #00D4FF;
+  --hawking:  #C084FC;
+  --kuiper:   #FF6B1A;
+  --asteroid: #FF2020;
+  --disk:     #FFFFFF;
+  /* text */
+  --tx:  #F0EAE0;
+  --tx2: #B8A898;
+  --mu:  #6A5848;
+  /* glows */
+  --gp:  rgba(255,107,26,.75);
+  --gc:  rgba(255,32,32,.75);
+  --gs:  rgba(255,255,255,.8);
+  --ga:  rgba(255,184,48,.75);
+  --gh:  rgba(192,132,252,.75);
+  --gph: rgba(0,212,255,.75);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--void);color:var(--tx);font-family:'Rajdhani',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden;cursor:default}
+
+/* grain overlay */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:998;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity:.028;mix-blend-mode:overlay}
+
+/* scanlines */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:997;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0px,rgba(0,0,0,.18) 1px,transparent 1px,transparent 3px);
+  opacity:.4}
+
+.space-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--void)}
+
+/* faint hex/square grid */
+.hex-grid{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,107,26,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,107,26,.02) 1px,transparent 1px);
+  background-size:52px 52px;animation:gridPulse 9s ease-in-out infinite alternate}
+@keyframes gridPulse{0%{opacity:.4}100%{opacity:.9}}
+
+/* single scan line drifts down page */
+.scan-line{position:fixed;left:0;right:0;height:1px;z-index:2;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,107,26,.2) 20%,rgba(255,184,48,.25) 50%,rgba(255,107,26,.2) 80%,transparent);
+  box-shadow:0 0 14px rgba(255,107,26,.14);animation:scanDrift 14s linear infinite}
+@keyframes scanDrift{0%{top:-2px}100%{top:100vh}}
+
+/* star field canvas */
+#starCanvas{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.7}
+
+.app{position:relative;z-index:10;max-width:1520px;margin:0 auto;padding:14px 20px 100px}
+
+/* ALERTS */
+.chain-warn{display:none;background:rgba(255,32,32,.1);border:1px solid rgba(255,32,32,.45);
+  border-radius:4px;padding:10px 18px;margin-bottom:10px;font-family:'Orbitron',monospace;
+  font-size:11px;letter-spacing:.1em;color:var(--corona);text-align:center;
+  text-shadow:0 0 10px var(--gc)}
+.chain-warn.show{display:block}
+.no-mm{display:none;background:rgba(255,107,26,.08);border:1px solid rgba(255,107,26,.35);
+  border-radius:4px;padding:12px 18px;margin-bottom:10px;font-size:14px;color:var(--plasma);text-align:center}
+.no-mm.show{display:block}
+.no-mm a{color:var(--plasma);text-decoration:underline}
+
+/* ── TICKER ── */
+.ticker-wrap{overflow:hidden;border:1px solid rgba(255,107,26,.18);border-radius:3px;
+  background:rgba(1,0,10,.96);padding:6px 0;margin-bottom:12px;position:relative}
+.ticker-wrap::before,.ticker-wrap::after{content:'';position:absolute;top:0;bottom:0;width:80px;z-index:2;pointer-events:none}
+.ticker-wrap::before{left:0;background:linear-gradient(90deg,rgba(1,0,10,1),transparent)}
+.ticker-wrap::after{right:0;background:linear-gradient(270deg,rgba(1,0,10,1),transparent)}
+.ticker-inner{display:flex;white-space:nowrap;animation:tickScroll 48s linear infinite}
+@keyframes tickScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tick-item{display:inline-flex;align-items:center;gap:9px;padding:0 28px;
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.06em;
+  border-right:1px solid rgba(255,107,26,.12)}
+.tick-sym{color:var(--tx2);font-size:9px;letter-spacing:.14em;font-family:'Orbitron',monospace}
+.tick-val{color:var(--tx);font-weight:700;font-size:12px}
+.tick-up{color:var(--plasma);text-shadow:0 0 8px var(--gp)}
+.tick-dn{color:var(--corona);text-shadow:0 0 8px var(--gc)}
+.tick-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;box-shadow:0 0 5px currentColor}
+
+/* ── HEADER ── */
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 32px;margin-bottom:14px;
+  border:1px solid rgba(255,107,26,.22);border-radius:6px;
+  background:linear-gradient(135deg,rgba(255,32,20,.06) 0%,rgba(1,0,10,.97) 35%,rgba(255,107,26,.04) 100%);
+  position:relative;overflow:hidden;backdrop-filter:blur(20px);
+  box-shadow:0 0 60px rgba(255,32,20,.08),0 0 120px rgba(255,107,26,.04),inset 0 1px 0 rgba(255,107,26,.15)}
+
+/* animated corona scan line */
+header::before{content:'';position:absolute;top:0;left:-100%;height:2px;width:200%;
+  background:linear-gradient(90deg,transparent,var(--corona) 15%,var(--plasma) 40%,var(--accretion) 65%,var(--hawking) 85%,transparent);
+  animation:hdrScan 4.5s linear infinite;filter:blur(1px)}
+@keyframes hdrScan{0%{left:-100%}100%{left:100%}}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,107,26,.4),rgba(255,32,20,.3),transparent)}
+
+.logo-eyebrow{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:.55em;
+  color:var(--plasma);text-transform:uppercase;margin-bottom:5px;
+  text-shadow:0 0 10px var(--gp)}
+.logo-main{font-family:'Orbitron',monospace;font-size:30px;font-weight:900;letter-spacing:.04em;
+  text-transform:uppercase;line-height:1;
+  background:linear-gradient(135deg,var(--corona) 0%,var(--plasma) 35%,var(--accretion) 65%,var(--sing) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 20px rgba(255,107,26,.6)) drop-shadow(0 0 40px rgba(255,32,20,.3))}
+.logo-sub{font-size:11px;letter-spacing:.22em;color:var(--tx2);margin-top:5px;
+  font-family:'Rajdhani',sans-serif;font-weight:600;text-transform:uppercase}
+
+.hdr-center{display:flex;flex-direction:column;align-items:center;gap:5px}
+.dark-price{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;
+  color:var(--accretion);text-shadow:0 0 20px var(--ga),0 0 40px rgba(255,184,48,.3)}
+.dark-price-lbl{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:.3em;color:var(--mu);text-transform:uppercase}
+.dark-price-chg{font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:700}
+
+.hdr-right{display:flex;align-items:center;gap:16px}
+.wi{text-align:right}
+.wl{font-size:9px;letter-spacing:.28em;color:var(--mu);text-transform:uppercase;margin-bottom:3px;font-family:'Orbitron',monospace}
+.wa{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--plasma);text-shadow:0 0 10px var(--gp)}
+
+.cbtn{font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;padding:12px 26px;background:transparent;
+  border:1px solid var(--plasma);color:var(--plasma);cursor:pointer;
+  border-radius:3px;position:relative;overflow:hidden;transition:color .2s,box-shadow .2s;
+  box-shadow:0 0 14px rgba(255,107,26,.18),inset 0 0 14px rgba(255,107,26,.04)}
+.cbtn::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--corona),var(--plasma));
+  transform:scaleX(0);transform-origin:left;transition:transform .28s;z-index:-1}
+.cbtn:hover{color:#000;box-shadow:0 0 40px rgba(255,107,26,.6),0 0 80px rgba(255,32,20,.2)}
+.cbtn:hover::before{transform:scaleX(1)}
+.cbtn.on{background:rgba(255,107,26,.1)}
+.cbtn:disabled{opacity:.3;cursor:not-allowed}
+
+.sp-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:12px;
+  font-size:9px;letter-spacing:.14em;font-family:'Orbitron',monospace;font-weight:700}
+.sp-off{background:rgba(255,32,32,.1);border:1px solid rgba(255,32,32,.35);color:var(--corona);text-shadow:0 0 8px var(--gc)}
+.sp-on{background:rgba(255,107,26,.1);border:1px solid rgba(255,107,26,.4);color:var(--plasma);text-shadow:0 0 8px var(--gp)}
+
+/* ── METRIC STRIP ── */
+.top-row{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:14px}
+.mcard{background:linear-gradient(145deg,rgba(12,8,18,.98),rgba(6,4,12,.98));
+  border-radius:5px;padding:14px 16px;position:relative;overflow:hidden;
+  transition:box-shadow .3s;cursor:default}
+/* left accent bar */
+.mcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+.mc-p::before{background:var(--plasma);box-shadow:0 0 10px var(--gp)}
+.mc-c::before{background:var(--corona);box-shadow:0 0 10px var(--gc)}
+.mc-a::before{background:var(--accretion);box-shadow:0 0 10px var(--ga)}
+.mc-h::before{background:var(--hawking);box-shadow:0 0 10px var(--gh)}
+.mc-ph::before{background:var(--photon);box-shadow:0 0 10px var(--gph)}
+.mc-s::before{background:var(--sing);box-shadow:0 0 10px rgba(255,255,255,.6)}
+/* top gradient border */
+.mcard::after{content:'';position:absolute;top:0;left:0;right:0;height:1px}
+.mc-p::after{background:linear-gradient(90deg,transparent,var(--plasma),transparent)}
+.mc-c::after{background:linear-gradient(90deg,transparent,var(--corona),transparent)}
+.mc-a::after{background:linear-gradient(90deg,transparent,var(--accretion),transparent)}
+.mc-h::after{background:linear-gradient(90deg,transparent,var(--hawking),transparent)}
+.mc-ph::after{background:linear-gradient(90deg,transparent,var(--photon),transparent)}
+.mc-s::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent)}
+.mcard:hover{box-shadow:0 0 24px rgba(255,107,26,.08)}
+
+.mlbl{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--tx2);margin-bottom:6px;font-weight:600}
+.mval{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;line-height:1;letter-spacing:.02em}
+.munit{font-family:'Rajdhani',sans-serif;font-size:10px;color:var(--tx2);letter-spacing:.1em;
+  margin-top:3px;font-weight:600;text-transform:uppercase}
+.cv-p{color:var(--plasma);text-shadow:0 0 16px var(--gp),0 0 32px rgba(255,107,26,.25)}
+.cv-c{color:var(--corona);text-shadow:0 0 16px var(--gc)}
+.cv-a{color:var(--accretion);text-shadow:0 0 16px var(--ga),0 0 32px rgba(255,184,48,.25)}
+.cv-h{color:var(--hawking);text-shadow:0 0 16px var(--gh)}
+.cv-ph{color:var(--photon);text-shadow:0 0 16px var(--gph)}
+.cv-s{color:var(--sing);text-shadow:0 0 16px rgba(255,255,255,.8),0 0 32px rgba(255,255,255,.3)}
+@keyframes mPulse{0%{box-shadow:0 0 0 rgba(255,107,26,0)}50%{box-shadow:0 0 24px rgba(255,107,26,.25),inset 0 0 10px rgba(255,107,26,.05)}100%{box-shadow:0 0 0 rgba(255,107,26,0)}}
+.mcard.updated{animation:mPulse 1s ease}
+.mcard-spark{height:26px;margin-top:6px;width:100%;display:block;max-height:26px}
+
+/* ── SECTION LABEL ── */
+.slbl{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:.38em;text-transform:uppercase;
+  color:var(--plasma);margin:18px 0 9px;display:flex;align-items:center;gap:12px;
+  text-shadow:0 0 12px var(--gp)}
+.slbl::before{content:'';width:3px;height:14px;background:var(--plasma);box-shadow:0 0 8px var(--gp);flex-shrink:0;border-radius:2px}
+.slbl::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,107,26,.45),transparent)}
+
+/* ── BLACK HOLE CANVAS WRAP ── */
+.bh-wrap{position:relative;border-radius:8px;overflow:hidden;margin-bottom:14px;
+  border:1px solid rgba(255,107,26,.15);
+  background:var(--void);
+  box-shadow:0 0 80px rgba(255,32,20,.08),0 0 160px rgba(255,107,26,.04),inset 0 0 80px rgba(0,0,0,.8)}
+.bh-wrap::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;z-index:5;
+  background:linear-gradient(90deg,transparent,var(--corona) 20%,var(--plasma) 50%,var(--accretion) 80%,transparent)}
+#bhCanvas{display:block;width:100%;height:500px}
+.bh-overlay{position:absolute;inset:0;pointer-events:none;z-index:4;
+  background:radial-gradient(ellipse 30% 30% at 50% 50%,transparent 40%,rgba(1,0,10,.15) 100%)}
+
+/* tier label overlays on canvas */
+.tier-label{position:absolute;font-family:'Orbitron',monospace;font-size:9px;
+  letter-spacing:.22em;text-transform:uppercase;pointer-events:none;z-index:5;
+  padding:3px 8px;border-radius:2px;font-weight:700}
+.tl-kuiper{top:50%;right:8%;transform:translateY(-50%);color:var(--kuiper);
+  background:rgba(255,107,26,.08);border:1px solid rgba(255,107,26,.2);
+  text-shadow:0 0 8px var(--gp)}
+.tl-asteroid{top:36%;right:18%;transform:translateY(-50%);color:var(--asteroid);
+  background:rgba(255,32,32,.08);border:1px solid rgba(255,32,32,.2);
+  text-shadow:0 0 8px var(--gc)}
+.tl-disk{top:24%;right:28%;transform:translateY(-50%);color:var(--disk);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);
+  text-shadow:0 0 8px rgba(255,255,255,.6)}
+
+/* ── ORBIT TIER CARDS ── */
+.tier-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.tier-card{border-radius:6px;padding:20px;position:relative;overflow:hidden;cursor:pointer;
+  transition:box-shadow .3s,transform .2s;border:1px solid}
+.tier-card:hover{transform:translateY(-2px)}
+.tier-card.selected{box-shadow:0 0 30px currentColor}
+
+.tc-kuiper{background:linear-gradient(145deg,rgba(20,10,5,.98),rgba(10,5,2,.98));
+  border-color:rgba(255,107,26,.25);color:var(--kuiper)}
+.tc-kuiper:hover{box-shadow:0 0 30px rgba(255,107,26,.12);border-color:rgba(255,107,26,.45)}
+.tc-kuiper.selected{border-color:rgba(255,107,26,.7);box-shadow:0 0 40px rgba(255,107,26,.2)}
+
+.tc-asteroid{background:linear-gradient(145deg,rgba(20,5,5,.98),rgba(10,3,3,.98));
+  border-color:rgba(255,32,32,.25);color:var(--asteroid)}
+.tc-asteroid:hover{box-shadow:0 0 30px rgba(255,32,32,.12);border-color:rgba(255,32,32,.45)}
+.tc-asteroid.selected{border-color:rgba(255,32,32,.7);box-shadow:0 0 40px rgba(255,32,32,.2)}
+
+.tc-disk{background:linear-gradient(145deg,rgba(20,18,15,.98),rgba(12,10,8,.98));
+  border-color:rgba(255,255,255,.18);color:var(--disk)}
+.tc-disk:hover{box-shadow:0 0 30px rgba(255,255,255,.08);border-color:rgba(255,255,255,.38)}
+.tc-disk.selected{border-color:rgba(255,255,255,.6);box-shadow:0 0 40px rgba(255,255,255,.12)}
+
+/* top glow line on tier card */
+.tier-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:currentColor;opacity:.6;
+  box-shadow:0 0 12px currentColor,0 0 24px currentColor}
+
+.tc-name{font-family:'Orbitron',monospace;font-size:14px;font-weight:900;letter-spacing:.06em;
+  text-transform:uppercase;margin-bottom:4px;text-shadow:0 0 16px currentColor}
+.tc-sub{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--tx2);
+  margin-bottom:16px;font-family:'Rajdhani',sans-serif;font-weight:600}
+.tc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.tc-stat{background:rgba(0,0,0,.4);border-radius:3px;padding:8px 10px;border:1px solid rgba(255,255,255,.05)}
+.tc-sk{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--tx2);
+  font-family:'Orbitron',monospace;margin-bottom:3px;font-weight:600}
+.tc-sv{font-family:'Orbitron',monospace;font-size:14px;font-weight:900;color:inherit;
+  text-shadow:0 0 10px currentColor}
+
+/* orbital animation ring */
+.tc-orbit{position:relative;height:50px;margin-bottom:8px}
+.tc-ring{position:absolute;top:50%;left:50%;border-radius:50%;border:1px solid currentColor;
+  opacity:.3;transform:translate(-50%,-50%)}
+.tc-ring-1{width:40px;height:16px}
+.tc-ring-2{width:60px;height:24px;opacity:.2}
+.tc-dot{position:absolute;top:50%;width:6px;height:6px;border-radius:50%;
+  background:currentColor;box-shadow:0 0 8px currentColor,0 0 16px currentColor;
+  transform:translateY(-50%);animation:orbitDot linear infinite}
+.tc-kuiper .tc-dot{animation-duration:4s}
+.tc-asteroid .tc-dot{animation-duration:2.5s}
+.tc-disk .tc-dot{animation-duration:1.2s}
+@keyframes orbitDot{
+  0%{left:calc(50% + 20px);top:50%}
+  25%{left:50%;top:calc(50% - 8px)}
+  50%{left:calc(50% - 20px);top:50%}
+  75%{left:50%;top:calc(50% + 8px)}
+  100%{left:calc(50% + 20px);top:50%}
+}
+
+.tc-mult{display:inline-flex;align-items:center;gap:6px;font-family:'Orbitron',monospace;
+  font-size:11px;font-weight:800;padding:4px 10px;border-radius:3px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:inherit;
+  text-shadow:0 0 10px currentColor}
+.tc-lock{font-size:10px;color:var(--tx2);letter-spacing:.1em;font-family:'Rajdhani',sans-serif;
+  font-weight:600;text-transform:uppercase;margin-top:6px}
+.tc-temp{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-top:10px}
+.tc-temp-fill{height:100%;border-radius:2px;transition:width 2s ease;background:currentColor;
+  box-shadow:0 0 6px currentColor}
+
+/* ── MAIN CONTENT ROW ── */
+.main-row{display:grid;grid-template-columns:340px 1fr;gap:12px;margin-bottom:12px}
+
+/* ── PANELS ── */
+.panel{background:linear-gradient(145deg,rgba(10,6,16,.98),rgba(6,4,12,.98));
+  border:1px solid rgba(255,107,26,.14);border-radius:6px;padding:18px;
+  position:relative;overflow:hidden;transition:border-color .3s}
+.panel::after{content:'';position:absolute;bottom:0;right:0;width:18px;height:18px;
+  border-right:1px solid rgba(255,107,26,.25);border-bottom:1px solid rgba(255,107,26,.25)}
+.panel:hover{border-color:rgba(255,107,26,.25)}
+.panel.wp{border-color:rgba(255,32,32,.15)}.panel.wp::after{border-color:rgba(255,32,32,.25)}
+.panel.wp:hover{border-color:rgba(255,32,32,.3)}
+
+.pbadge{display:inline-flex;align-items:center;gap:5px;font-size:9px;letter-spacing:.2em;
+  text-transform:uppercase;padding:3px 9px;border-radius:2px;margin-bottom:10px;
+  font-family:'Orbitron',monospace;font-weight:700}
+.br{background:rgba(255,107,26,.08);border:1px solid rgba(255,107,26,.28);color:var(--plasma);text-shadow:0 0 8px var(--gp)}
+.bw{background:rgba(255,32,32,.08);border:1px solid rgba(255,32,32,.28);color:var(--corona);text-shadow:0 0 8px var(--gc)}
+.bb{background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.28);color:var(--photon);text-shadow:0 0 8px var(--gph)}
+.bh2{background:rgba(192,132,252,.08);border:1px solid rgba(192,132,252,.28);color:var(--hawking);text-shadow:0 0 8px var(--gh)}
+
+.ptitle{font-family:'Orbitron',monospace;font-size:12px;font-weight:800;letter-spacing:.08em;
+  color:var(--tx);margin-bottom:13px;text-shadow:0 0 8px rgba(240,234,224,.12)}
+.fl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--tx2);
+  margin-bottom:5px;font-family:'Orbitron',monospace;font-weight:600}
+
+/* INPUTS */
+input{width:100%;padding:9px 12px;background:rgba(0,0,0,.7);
+  border:1px solid rgba(255,107,26,.18);border-radius:3px;
+  color:var(--tx);font-family:'Share Tech Mono',monospace;font-size:13px;
+  outline:none;margin-bottom:8px;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:rgba(255,107,26,.5);box-shadow:0 0 12px rgba(255,107,26,.1),inset 0 0 8px rgba(255,107,26,.03)}
+input::placeholder{color:var(--mu)}
+input:disabled{opacity:.3;cursor:not-allowed}
+.wp input{border-color:rgba(255,32,32,.18)}
+.wp input:focus{border-color:rgba(255,32,32,.5)}
+select{width:100%;padding:9px 12px;background:rgba(0,0,0,.7);
+  border:1px solid rgba(255,107,26,.18);border-radius:3px;
+  color:var(--tx);font-family:'Rajdhani',sans-serif;font-size:14px;
+  outline:none;margin-bottom:8px}
+select option{background:#0F0A1A}
+
+/* SLIDERS */
+.slider-row{margin-bottom:14px}
+.slider-lbl{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.slider-key{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--tx2);
+  font-family:'Orbitron',monospace;font-weight:600}
+.slider-val{font-family:'Orbitron',monospace;font-size:14px;color:var(--plasma);font-weight:900;
+  text-shadow:0 0 10px var(--gp)}
+input[type=range]{height:4px;appearance:none;background:rgba(255,107,26,.2);border:none;
+  border-radius:2px;padding:0;margin-bottom:0;cursor:pointer;width:100%}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--plasma);box-shadow:0 0 10px var(--gp);cursor:pointer}
+
+/* BUTTONS */
+.btn{width:100%;padding:11px 14px;border-radius:3px;border:1px solid;
+  font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:3px;
+  position:relative;overflow:hidden;background:transparent}
+.btn::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);
+  transform:translateX(-100%);transition:transform .4s}
+.btn:not(:disabled):hover::after{transform:translateX(100%)}
+.btn-p{border-color:var(--plasma);color:var(--plasma)}
+.btn-p:not(:disabled):hover{background:rgba(255,107,26,.1);box-shadow:0 0 20px rgba(255,107,26,.28)}
+.btn-c{border-color:var(--corona);color:var(--corona)}
+.btn-c:not(:disabled):hover{background:rgba(255,32,32,.1);box-shadow:0 0 20px rgba(255,32,32,.28)}
+.btn-h{border-color:var(--hawking);color:var(--hawking)}
+.btn-h:not(:disabled):hover{background:rgba(192,132,252,.1);box-shadow:0 0 20px rgba(192,132,252,.28)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.2;cursor:not-allowed}
+
+/* OUTPUT */
+.out{margin-top:10px;background:rgba(0,0,0,.6);border:1px solid rgba(255,107,26,.1);
+  border-radius:3px;padding:10px 13px;min-height:48px;
+  font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--tx2);line-height:2}
+.or{display:flex;justify-content:space-between;align-items:baseline;
+  border-bottom:1px solid rgba(255,107,26,.05);padding:2px 0}
+.or:last-child{border-bottom:none}
+.ok2{color:var(--tx2);font-size:11px;font-weight:600}
+.ov{color:var(--plasma);font-weight:700;font-family:'Share Tech Mono',monospace;font-size:11px;text-shadow:0 0 8px var(--gp)}
+.ov.ac{color:var(--accretion);text-shadow:0 0 8px var(--ga)}
+.ov.co{color:var(--corona);text-shadow:0 0 8px var(--gc)}
+.ov.hk{color:var(--hawking);text-shadow:0 0 8px var(--gh)}
+.ov.link{color:var(--photon);cursor:pointer;text-decoration:underline dotted;text-shadow:0 0 8px var(--gph)}
+.sm2{font-size:12px;padding:10px 0;text-align:center;font-weight:600}
+.sm2.ok3{color:var(--plasma);text-shadow:0 0 10px var(--gp)}
+.sm2.er{color:var(--corona);text-shadow:0 0 10px var(--gc)}
+.sm2.pn{color:var(--accretion);animation:blk .9s infinite}
+@keyframes blk{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* TX STEPS */
+.tx-steps{display:flex;flex-direction:column;gap:5px;margin-top:12px}
+.tx-step{display:flex;align-items:center;gap:10px;padding:7px 12px;
+  background:rgba(0,0,0,.5);border:1px solid rgba(255,107,26,.07);border-radius:3px;
+  font-family:'Orbitron',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--mu);transition:all .3s}
+.tx-step.active{border-color:rgba(255,184,48,.5);color:var(--accretion);
+  background:rgba(255,184,48,.07);box-shadow:0 0 12px rgba(255,184,48,.1);text-shadow:0 0 8px var(--ga)}
+.tx-step.done{border-color:rgba(255,107,26,.35);color:var(--plasma);
+  background:rgba(255,107,26,.05);text-shadow:0 0 8px var(--gp)}
+.tx-step.fail{border-color:rgba(255,32,32,.35);color:var(--corona);
+  background:rgba(255,32,32,.05);text-shadow:0 0 8px var(--gc)}
+.step-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0;box-shadow:0 0 8px currentColor}
+.tx-step.active .step-dot{animation:blk .7s infinite}
+.gas-preview{margin-top:10px;padding:9px 12px;background:rgba(0,0,0,.5);
+  border:1px solid rgba(255,184,48,.2);border-radius:3px;
+  font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--accretion)}
+.gas-row{display:flex;justify-content:space-between;padding:3px 0;font-weight:600}
+.gas-lbl{color:var(--tx2)}
+
+/* LAYOUTS */
+.row2{display:grid;gap:10px}
+.cols-2{grid-template-columns:1fr 1fr}
+.cols-3{grid-template-columns:1fr 1fr 1fr}
+.cols-4{grid-template-columns:repeat(4,1fr)}
+
+/* STAKE TRACKER */
+.stake-list{max-height:260px;overflow-y:auto}
+.stake-list::-webkit-scrollbar{width:3px}
+.stake-list::-webkit-scrollbar-thumb{background:rgba(255,107,26,.3);border-radius:2px}
+.stake-item{display:flex;align-items:center;gap:10px;padding:9px 12px;
+  border-bottom:1px solid rgba(255,107,26,.06);animation:fadeSlide .35s ease}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.stake-item:last-child{border-bottom:none}
+.si-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.si-body{flex:1}
+.si-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.si-name{font-family:'Orbitron',monospace;font-size:10px;font-weight:800;color:var(--tx)}
+.si-amt{font-family:'Orbitron',monospace;font-size:10px;font-weight:900;color:var(--accretion);text-shadow:0 0 8px var(--ga)}
+.si-yield{font-family:'Share Tech Mono',monospace;font-size:11px}
+.si-prog{height:3px;background:rgba(255,107,26,.1);border-radius:2px;overflow:hidden;margin-top:4px}
+.si-pfill{height:100%;border-radius:2px;transition:width .8s ease}
+.si-meta{display:flex;justify-content:space-between;align-items:center;margin-top:3px}
+.si-time{font-size:10px;color:var(--tx2);font-family:'Share Tech Mono',monospace}
+.si-btn{font-family:'Orbitron',monospace;font-size:8px;font-weight:700;letter-spacing:.1em;
+  padding:2px 8px;border-radius:2px;cursor:pointer;border:1px solid rgba(192,132,252,.35);
+  color:var(--hawking);background:rgba(192,132,252,.06);text-transform:uppercase;transition:all .2s}
+.si-btn:hover{background:rgba(192,132,252,.12);box-shadow:0 0 10px rgba(192,132,252,.2)}
+
+/* NETWORK */
+.net-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.net-item{background:rgba(0,0,0,.5);border:1px solid rgba(255,107,26,.1);border-radius:3px;padding:10px 13px}
+.ni-lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--tx2);
+  margin-bottom:4px;font-family:'Orbitron',monospace;font-weight:600}
+.ni-val{font-family:'Share Tech Mono',monospace;font-size:16px;font-weight:700}
+.health-bar{margin-top:10px;height:4px;background:rgba(255,107,26,.1);border-radius:2px;overflow:hidden}
+.health-fill{height:100%;border-radius:2px;transition:width .5s,background .5s}
+
+/* EVENT FEED */
+.feed-body{max-height:220px;overflow-y:auto}
+.feed-body::-webkit-scrollbar{width:3px}
+.feed-body::-webkit-scrollbar-thumb{background:rgba(255,107,26,.3);border-radius:2px}
+.feed-item{display:flex;align-items:flex-start;gap:10px;padding:7px 14px;
+  border-bottom:1px solid rgba(255,107,26,.05);font-size:13px;animation:fadeSlide .35s ease}
+.fi-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.fi-body{flex:1}
+.fi-title{color:var(--tx);font-weight:700;font-size:13px}
+.fi-sub{color:var(--tx2);font-size:11px;margin-top:2px;font-weight:500;font-family:'Share Tech Mono',monospace}
+.fi-time{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--mu);flex-shrink:0;margin-top:3px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--corona);
+  box-shadow:0 0 12px var(--gc);animation:blk 1s infinite;flex-shrink:0}
+
+/* GRAVITATIONAL WAVE MONITOR */
+.wave-wrap{position:relative;border:1px solid rgba(255,107,26,.14);border-radius:6px;
+  background:linear-gradient(145deg,rgba(10,6,16,.98),rgba(6,4,12,.98));
+  padding:18px;margin-bottom:12px;overflow:hidden}
+.wave-wrap::before{content:'GRAVITATIONAL WAVE MONITOR';position:absolute;top:8px;left:18px;
+  font-family:'Orbitron',monospace;font-size:8px;letter-spacing:.3em;color:var(--mu);font-weight:700}
+.wave-alert{position:absolute;top:8px;right:18px;font-family:'Orbitron',monospace;font-size:9px;
+  letter-spacing:.2em;color:var(--corona);text-shadow:0 0 10px var(--gc);
+  opacity:0;transition:opacity .3s;font-weight:700}
+.wave-alert.show{opacity:1;animation:blk .4s infinite}
+.wave-chart-wrap{height:80px;margin-top:18px}
+
+/* SANDBOX */
+.sandbox{background:rgba(255,107,26,.025);border:1px solid rgba(255,107,26,.15);
+  border-radius:5px;padding:16px;margin-bottom:12px;
+  box-shadow:inset 0 0 30px rgba(255,107,26,.02)}
+.sandbox-title{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:.18em;
+  color:var(--plasma);margin-bottom:12px;text-transform:uppercase;font-weight:800;
+  text-shadow:0 0 10px var(--gp)}
+
+/* selected tier display in sandbox */
+.sel-tier-display{padding:10px 14px;border-radius:4px;margin-bottom:12px;
+  border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.4);
+  font-family:'Orbitron',monospace;font-size:10px;font-weight:700;
+  display:flex;justify-content:space-between;align-items:center}
+
+/* LOG */
+.logpanel{background:rgba(1,0,10,.98);border:1px solid rgba(255,107,26,.1);
+  border-radius:4px;margin-top:14px;overflow:hidden}
+.loghd{display:flex;align-items:center;gap:9px;padding:9px 16px;
+  border-bottom:1px solid rgba(255,107,26,.08);font-family:'Orbitron',monospace;
+  font-size:9px;letter-spacing:.22em;color:var(--tx2);font-weight:700}
+.logscroll{max-height:120px;overflow-y:auto}
+.logscroll::-webkit-scrollbar{width:3px}
+.logscroll::-webkit-scrollbar-thumb{background:rgba(255,107,26,.25);border-radius:2px}
+.logrow{display:flex;gap:12px;padding:3px 16px;font-size:12px;font-family:'Share Tech Mono',monospace}
+.lt2{color:var(--mu);min-width:76px;flex-shrink:0;font-size:9px}
+.lm2{color:var(--tx2);flex:1}
+.lm2.ok{color:var(--plasma);text-shadow:0 0 6px var(--gp)}
+.lm2.er{color:var(--corona);text-shadow:0 0 6px var(--gc)}
+.lm2.wn{color:var(--accretion);text-shadow:0 0 6px var(--ga)}
+.lm2.if{color:var(--photon);text-shadow:0 0 6px var(--gph)}
+.lm2.hk{color:var(--hawking);text-shadow:0 0 6px var(--gh)}
+
+/* YIELD BURST OVERLAY */
+#yieldBurst{position:fixed;inset:0;pointer-events:none;z-index:500;opacity:0;transition:opacity .4s;
+  background:radial-gradient(ellipse 40% 40% at 50% 50%,rgba(192,132,252,.15),transparent)}
+
+@media(max-width:1200px){.top-row{grid-template-columns:repeat(4,1fr)}.tier-row{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.main-row,.cols-3,.cols-4{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.top-row{grid-template-columns:repeat(2,1fr)}.main-row,.tier-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="space-bg"></div>
+<div class="hex-grid"></div>
+<div class="scan-line"></div>
+<canvas id="starCanvas"></canvas>
+<div id="yieldBurst"></div>
+
+<div class="app">
+<div class="chain-warn" id="chainWarn">⚠ WRONG NETWORK — Switch MetaMask to XRPL EVM Testnet (Chain ID: 1449000)</div>
+<div class="no-mm" id="noMM">MetaMask not detected. <a href="https://metamask.io" target="_blank">Install MetaMask</a> to interact with XRPL EVM. Simulation runs without wallet.</div>
+
+<!-- TICKER -->
+<div class="ticker-wrap"><div class="ticker-inner" id="tickerInner"></div></div>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <div class="logo-eyebrow">☠ XRPL EVM Sidechain · Testnet · Chain 1449000</div>
+    <div class="logo-main">DARK MATTER</div>
+    <div class="logo-sub">Yield Farm — Singularity Staking Protocol</div>
+  </div>
+  <div class="hdr-center">
+    <div class="dark-price-lbl">DARK Token Price</div>
+    <div class="dark-price" id="hdr-price">$0.0000</div>
+    <div class="dark-price-chg cv-p" id="hdr-chg">▲ +0.00%</div>
+  </div>
+  <div class="hdr-right">
+    <div class="wi">
+      <div class="wl">Wallet</div>
+      <div class="wa" id="walletAddr">NOT CONNECTED</div>
+    </div>
+    <span class="sp-pill sp-off" id="statusPill">● OFFLINE</span>
+    <button class="cbtn" id="connectBtn">⚡ Initialize</button>
+  </div>
+</header>
+
+<!-- METRIC STRIP -->
+<div class="top-row">
+  <div class="mcard mc-p" id="mc-staked"><div class="mlbl">Total Staked</div><div class="mval cv-p" id="m-staked">0</div><div class="munit">DARK tokens</div><div style="height:26px;position:relative;overflow:hidden"><canvas id="spark-staked" height="26"></canvas></div></div>
+  <div class="mcard mc-h" id="mc-yield"><div class="mlbl">Pending Yield</div><div class="mval cv-h" id="m-yield">0.00</div><div class="munit">DARK earned</div><div style="height:26px;position:relative;overflow:hidden"><canvas id="spark-yield" height="26"></canvas></div></div>
+  <div class="mcard mc-a" id="mc-apy"><div class="mlbl">Live APY</div><div class="mval cv-a" id="m-apy">0.0</div><div class="munit">% per annum</div><div style="height:26px;position:relative;overflow:hidden"><canvas id="spark-apy" height="26"></canvas></div></div>
+  <div class="mcard mc-c" id="mc-stakes"><div class="mlbl">Active Stakes</div><div class="mval cv-c" id="m-stakes">0</div><div class="munit">positions open</div></div>
+  <div class="mcard mc-s" id="mc-temp"><div class="mlbl">Hawking Temp</div><div class="mval cv-s" id="m-temp">0.0</div><div class="munit">MK (mega kelvin)</div></div>
+  <div class="mcard mc-ph" id="mc-block"><div class="mlbl">Block</div><div class="mval cv-ph" id="m-block">--</div><div class="munit">XRPL EVM</div></div>
+  <div class="mcard mc-p" id="mc-paid"><div class="mlbl">Yield Paid</div><div class="mval cv-p" id="m-paid">0</div><div class="munit">DARK total</div></div>
+</div>
+
+<!-- BLACK HOLE CANVAS -->
+<div class="slbl">◈ Singularity — Live Accretion Visualization</div>
+<div class="bh-wrap">
+  <canvas id="bhCanvas"></canvas>
+  <div class="bh-overlay"></div>
+  <div class="tier-label tl-kuiper">Kuiper Belt · 1.0×</div>
+  <div class="tier-label tl-asteroid">Asteroid Belt · 2.5×</div>
+  <div class="tier-label tl-disk">Accretion Disk · 5.0×</div>
+</div>
+
+<!-- ORBIT TIER CARDS -->
+<div class="slbl">◈ Orbit Tiers — Select Your Staking Position</div>
+<div class="tier-row" id="tierCards">
+  <!-- injected by JS -->
+</div>
+
+<!-- GRAVITATIONAL WAVE MONITOR -->
+<div class="wave-wrap">
+  <div class="wave-alert" id="waveAlert">⚡ YIELD EVENT DETECTED</div>
+  <div class="wave-chart-wrap"><canvas id="waveChart"></canvas></div>
+</div>
+
+<!-- MAIN ROW: SANDBOX + RIGHT PANELS -->
+<div class="slbl">◈ Injection Sandbox — Stake & Claim</div>
+<div class="main-row">
+  <!-- LEFT: SANDBOX + STAKE TRACKER -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="sandbox">
+      <div class="sandbox-title">☠ Stake Injection Panel</div>
+      <div class="sel-tier-display" id="selTierDisplay">
+        <span style="color:var(--tx2);font-size:10px">SELECT ORBIT TIER ABOVE</span>
+        <span style="font-size:10px;color:var(--mu)">—</span>
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl">
+          <span class="slider-key">DARK Amount</span>
+          <span class="slider-val" id="slv-amt">1,000</span>
+        </div>
+        <input type="range" id="sl-amt" min="100" max="50000" value="1000" step="100"
+          oninput="document.getElementById('slv-amt').textContent=parseInt(this.value).toLocaleString()">
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl">
+          <span class="slider-key">Sim Speed</span>
+          <span class="slider-val" id="slv-speed">1.0×</span>
+        </div>
+        <input type="range" id="sl-speed" min="0.5" max="5" value="1" step="0.5"
+          oninput="document.getElementById('slv-speed').textContent=parseFloat(this.value).toFixed(1)+'×'">
+      </div>
+      <button class="btn btn-p" id="injectBtn" onclick="injectStake()">▶ Stake Into Singularity</button>
+      <button class="btn btn-h" style="margin-top:6px" onclick="claimAllYield()">✦ Claim All Pending Yield</button>
+    </div>
+
+    <div class="panel">
+      <div class="pbadge br">● live</div>
+      <div class="ptitle">Active Stake Tracker</div>
+      <div class="stake-list" id="stakeList">
+        <div style="color:var(--mu);font-size:12px;padding:16px 0;text-align:center;font-family:'Share Tech Mono',monospace">
+          No active stakes — inject above
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: NETWORK + FEED + READ + WRITE -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="row2 cols-2">
+      <div class="panel">
+        <div class="pbadge bb">◈ chain</div>
+        <div class="ptitle">Network Status</div>
+        <div class="net-grid">
+          <div class="net-item"><div class="ni-lbl">Block</div><div class="ni-val cv-p" id="nm-block">--</div></div>
+          <div class="net-item"><div class="ni-lbl">Gas (gwei)</div><div class="ni-val cv-a" id="nm-gas">--</div></div>
+          <div class="net-item"><div class="ni-lbl">Latency</div><div class="ni-val cv-ph" id="nm-lat">--</div></div>
+          <div class="net-item"><div class="ni-lbl">Chain ID</div><div class="ni-val cv-h" id="nm-chain">--</div></div>
+        </div>
+        <div class="health-bar"><div class="health-fill" id="healthFill" style="width:0%"></div></div>
+      </div>
+      <div class="panel">
+        <div class="pbadge br">● feed</div>
+        <div class="ptitle" style="display:flex;align-items:center;gap:9px">
+          <div class="live-dot"></div>Event Feed
+        </div>
+        <div class="feed-body" id="feedBody"></div>
+      </div>
+    </div>
+
+    <!-- READ FUNCTIONS -->
+    <div class="row2 cols-2">
+      <div class="panel">
+        <div class="pbadge br">● view</div>
+        <div class="ptitle">Get Stake Info</div>
+        <div class="fl">Stake ID</div>
+        <input id="q-stakeId" placeholder="0, 1, 2…" type="number" min="0">
+        <button class="btn btn-p" onclick="queryStake()">▶ Query Stake</button>
+        <div class="out" id="stakeOut"><span style="color:var(--mu)">Enter stake ID above</span></div>
+      </div>
+      <div class="panel">
+        <div class="pbadge br">● view</div>
+        <div class="ptitle">Get Pending Yield</div>
+        <div class="fl">Stake ID</div>
+        <input id="q-yieldId" placeholder="0, 1, 2…" type="number" min="0">
+        <button class="btn btn-p" onclick="queryYield()">▶ Get Yield</button>
+        <div class="out" id="yieldOut"><span style="color:var(--mu)">Enter stake ID above</span></div>
+      </div>
+    </div>
+    <div class="row2 cols-2">
+      <div class="panel">
+        <div class="pbadge br">● view</div>
+        <div class="ptitle">Get Tier Info</div>
+        <div class="fl">Tier (0=Kuiper, 1=Asteroid, 2=Disk)</div>
+        <input id="q-tierId" placeholder="0–2" type="number" min="0" max="2">
+        <button class="btn btn-p" onclick="queryTier()">▶ Query Tier</button>
+        <div class="out" id="tierOut"><span style="color:var(--mu)">Enter tier 0–2</span></div>
+      </div>
+      <div class="panel">
+        <div class="pbadge br">● view</div>
+        <div class="ptitle">Total Staked</div>
+        <button class="btn btn-p" style="margin-top:0" onclick="queryTotalStaked()">▶ Get Total Staked</button>
+        <div class="out" id="totalOut"><span style="color:var(--mu)">Click to query on-chain</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WRITE FUNCTIONS -->
+<div class="slbl">◈ Write Functions — Owner Only</div>
+<div class="row2 cols-4">
+  <div class="panel wp">
+    <div class="pbadge bw">✦ onlyOwner</div>
+    <div class="ptitle">Stake DARK On-Chain</div>
+    <div class="fl">Amount (DARK)</div>
+    <input id="w-amount" placeholder="e.g. 10000" type="number" min="1">
+    <div class="fl">Tier (0=Kuiper, 1=Asteroid, 2=Disk)</div>
+    <input id="w-tier" placeholder="0, 1, or 2" type="number" min="0" max="2">
+    <div class="gas-preview" id="stakeGasPreview" style="display:none">
+      <div class="gas-row"><span class="gas-lbl">Est. Gas</span><span id="stakeGasEst">--</span></div>
+      <div class="gas-row"><span class="gas-lbl">Cost (XRP)</span><span id="stakeGasCost">--</span></div>
+    </div>
+    <button class="btn btn-c" onclick="writeStake()">+ Stake DARK</button>
+    <div class="tx-steps" id="stakeTxSteps" style="display:none">
+      <div class="tx-step" id="sk1"><div class="step-dot"></div>Estimating Gas</div>
+      <div class="tx-step" id="sk2"><div class="step-dot"></div>Broadcasting</div>
+      <div class="tx-step" id="sk3"><div class="step-dot"></div>Mining Block</div>
+      <div class="tx-step" id="sk4"><div class="step-dot"></div>Confirmed</div>
+    </div>
+  </div>
+  <div class="panel wp">
+    <div class="pbadge bw">✦ onlyOwner</div>
+    <div class="ptitle">Unstake Position</div>
+    <div class="fl">Stake ID</div>
+    <input id="w-unstakeId" placeholder="Stake ID" type="number" min="0">
+    <div class="gas-preview" id="unstakeGasPreview" style="display:none">
+      <div class="gas-row"><span class="gas-lbl">Est. Gas</span><span id="unstakeGasEst">--</span></div>
+      <div class="gas-row"><span class="gas-lbl">Cost (XRP)</span><span id="unstakeGasCost">--</span></div>
+    </div>
+    <button class="btn btn-c" onclick="writeUnstake()">↩ Unstake</button>
+    <div class="tx-steps" id="unstakeTxSteps" style="display:none">
+      <div class="tx-step" id="us1"><div class="step-dot"></div>Estimating Gas</div>
+      <div class="tx-step" id="us2"><div class="step-dot"></div>Broadcasting</div>
+      <div class="tx-step" id="us3"><div class="step-dot"></div>Mining Block</div>
+      <div class="tx-step" id="us4"><div class="step-dot"></div>Confirmed</div>
+    </div>
+  </div>
+  <div class="panel wp">
+    <div class="pbadge bw">✦ onlyOwner</div>
+    <div class="ptitle">Claim Yield</div>
+    <div class="fl">Stake ID</div>
+    <input id="w-claimId" placeholder="Stake ID" type="number" min="0">
+    <div class="gas-preview" id="claimGasPreview" style="display:none">
+      <div class="gas-row"><span class="gas-lbl">Est. Gas</span><span id="claimGasEst">--</span></div>
+      <div class="gas-row"><span class="gas-lbl">Cost (XRP)</span><span id="claimGasCost">--</span></div>
+    </div>
+    <button class="btn btn-h" onclick="writeClaim()">✦ Claim Yield</button>
+    <div class="tx-steps" id="claimTxSteps" style="display:none">
+      <div class="tx-step" id="cl1"><div class="step-dot"></div>Estimating Gas</div>
+      <div class="tx-step" id="cl2"><div class="step-dot"></div>Broadcasting</div>
+      <div class="tx-step" id="cl3"><div class="step-dot"></div>Mining Block</div>
+      <div class="tx-step" id="cl4"><div class="step-dot"></div>Confirmed</div>
+    </div>
+  </div>
+  <div class="panel wp">
+    <div class="pbadge bw">✦ onlyOwner</div>
+    <div class="ptitle">Set Tier Multiplier</div>
+    <div class="fl">Tier (0–2)</div>
+    <input id="w-multTier" placeholder="0, 1, or 2" type="number" min="0" max="2">
+    <div class="fl">Multiplier (basis pts — 100=1×, 250=2.5×)</div>
+    <input id="w-multVal" placeholder="e.g. 500 = 5×" type="number" min="1">
+    <div class="gas-preview" id="multGasPreview" style="display:none">
+      <div class="gas-row"><span class="gas-lbl">Est. Gas</span><span id="multGasEst">--</span></div>
+      <div class="gas-row"><span class="gas-lbl">Cost (XRP)</span><span id="multGasCost">--</span></div>
+    </div>
+    <button class="btn btn-c" onclick="writeSetMultiplier()">⚙ Set Multiplier</button>
+    <div class="tx-steps" id="multTxSteps" style="display:none">
+      <div class="tx-step" id="mt1"><div class="step-dot"></div>Estimating Gas</div>
+      <div class="tx-step" id="mt2"><div class="step-dot"></div>Broadcasting</div>
+      <div class="tx-step" id="mt3"><div class="step-dot"></div>Mining Block</div>
+      <div class="tx-step" id="mt4"><div class="step-dot"></div>Confirmed</div>
+    </div>
+    <div style="margin-top:8px;padding:4px 0">
+      <div class="fl">Transfer Ownership</div>
+      <input id="w-newOwner" placeholder="0x… new owner">
+      <button class="btn btn-c" onclick="writeTransfer()">⚠ Transfer</button>
+      <div style="margin-top:6px;padding:7px 10px;background:rgba(255,32,32,.05);
+        border:1px solid rgba(255,32,32,.18);border-radius:3px;font-size:10px;
+        color:var(--corona);font-family:'Share Tech Mono',monospace">⚠ Irreversible operation</div>
+    </div>
+  </div>
+</div>
+
+<!-- LOG -->
+<div class="logpanel">
+  <div class="loghd"><div class="live-dot" style="width:6px;height:6px"></div>System Log — Dark Matter Farm v1.0</div>
+  <div class="logscroll" id="logBox">
+    <div class="logrow"><span class="lt2">--:--:--</span><span class="lm2 if">Singularity simulation active. Connect wallet for on-chain interaction.</span></div>
+  </div>
+</div>
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════ */
+var CONTRACT   = "0x5268A28d3ceEB367756b88e97001ff38185046Af";
+var CHAIN_ID   = 1449000;
+var EXPLORER   = "https://explorer.testnet.xrplevm.org/tx/";
+var ABI = [
+  "function stake(uint256 amount, uint8 tier) external",
+  "function unstake(uint256 stakeId) external",
+  "function claimYield(uint256 stakeId) external",
+  "function setTierMultiplier(uint8 tier, uint256 multiplierBps) external",
+  "function setBaseYieldRate(uint256 ratePerSecondBps) external",
+  "function transferOwnership(address newOwner) external",
+  "function getStake(uint256 stakeId) view returns (uint256 id, uint256 amount, uint8 tier, uint256 stakedAt, uint256 lockEndsAt, uint256 lastClaimed, bool complete)",
+  "function getPendingYield(uint256 stakeId) view returns (uint256)",
+  "function getTier(uint8 tier) view returns (string name, uint256 lockDays, uint256 multiplierBps, uint256 totalStaked, uint256 stakeCount, bool active)",
+  "function getTotalStaked() view returns (uint256)",
+  "function getTotalYieldPaid() view returns (uint256)",
+  "function stakeCount() view returns (uint256)",
+  "function owner() view returns (address)",
+  "event Staked(uint256 indexed stakeId, address indexed staker, uint256 amount, uint8 tier, uint256 lockEndsAt)",
+  "event Unstaked(uint256 indexed stakeId, uint256 amount, uint256 yieldEarned, uint256 timestamp)",
+  "event YieldClaimed(uint256 indexed stakeId, address indexed staker, uint256 amount, uint256 timestamp)",
+  "event TierMultiplierSet(uint8 indexed tier, uint256 oldBps, uint256 newBps)",
+  "event BaseYieldRateSet(uint256 oldRate, uint256 newRate)",
+  "event OwnershipTransferred(address indexed previousOwner, address indexed newOwner)"
+];
+
+var TIERS = [
+  { id:0, name:"Kuiper Belt",    lockDays:30,  multBps:100,  mult:1.0,  color:"#FF6B1A", glow:"rgba(255,107,26,.7)",  cls:"tc-kuiper"   },
+  { id:1, name:"Asteroid Belt",  lockDays:90,  multBps:250,  mult:2.5,  color:"#FF2020", glow:"rgba(255,32,32,.7)",   cls:"tc-asteroid" },
+  { id:2, name:"Accretion Disk", lockDays:180, multBps:500,  mult:5.0,  color:"#FFFFFF", glow:"rgba(255,255,255,.7)", cls:"tc-disk"     }
+];
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+var provider, signer, contract;
+var netInterval = null;
+var txInFlight  = false;
+
+var stakes       = []; /* sim stakes */
+var stakeCounter = 0;
+var selectedTier = 0;  /* 0 = Kuiper default */
+
+var globalTime  = 0;
+var totalYieldPaid = 0;
+var baseYieldRate  = 0.0008; /* DARK/sec per 1000 staked at 1x */
+
+var darkPrice   = 0.000012 + Math.random() * 0.000008;
+var darkPriceChg = 0;
+
+/* sparkline state */
+var sparkCharts = {};
+var stakedHist  = Array(20).fill(0);
+var yieldHist   = Array(20).fill(0);
+var apyHist     = Array(20).fill(0);
+
+/* wave chart */
+var waveChart = null;
+var waveData  = Array(60).fill(0);
+
+/* tier display stats */
+var tierStats = TIERS.map(() => ({ totalStaked: 0, stakeCount: 0, temp: 0 }));
+
+/* particle system for BH canvas */
+var bhCanvas  = document.getElementById("bhCanvas");
+var bhCtx     = bhCanvas.getContext("2d");
+var diskParticles   = [];
+var jetParticles    = [];
+var hawkParticles   = [];
+var stakeOrbitDots  = [];
+var spiralParticles = [];
+
+/* ═══════════════════════════════════════════════
+   STAR FIELD
+═══════════════════════════════════════════════ */
+var starCanvas = document.getElementById("starCanvas");
+var starCtx    = starCanvas.getContext("2d");
+var stars = [];
+var mouseX = 0, mouseY = 0;
+
+function initStars() {
+  starCanvas.width  = window.innerWidth;
+  starCanvas.height = window.innerHeight;
+  stars = [];
+  var count = 2800;
+  for (var i = 0; i < count; i++) {
+    stars.push({
+      x: Math.random() * starCanvas.width,
+      y: Math.random() * starCanvas.height,
+      r: Math.random() * 1.4,
+      brightness: 0.3 + Math.random() * 0.7,
+      twinkleSpeed: 0.5 + Math.random() * 2,
+      twinklePhase: Math.random() * Math.PI * 2,
+      parallax: 0.1 + Math.random() * 0.4
+    });
+  }
+}
+
+function drawStars(t) {
+  starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+  var px = (mouseX / window.innerWidth  - 0.5) * 12;
+  var py = (mouseY / window.innerHeight - 0.5) * 12;
+  stars.forEach(s => {
+    var tw = s.brightness * (0.6 + 0.4 * Math.sin(t * s.twinkleSpeed + s.twinklePhase));
+    starCtx.beginPath();
+    starCtx.arc(s.x + px * s.parallax, s.y + py * s.parallax, s.r, 0, Math.PI * 2);
+    starCtx.fillStyle = `rgba(255,240,220,${tw})`;
+    starCtx.fill();
+  });
+}
+
+document.addEventListener("mousemove", e => { mouseX = e.clientX; mouseY = e.clientY; });
+window.addEventListener("resize", () => { initStars(); resizeBH(); });
+
+/* ═══════════════════════════════════════════════
+   BLACK HOLE CANVAS
+═══════════════════════════════════════════════ */
+function resizeBH() {
+  bhCanvas.width  = bhCanvas.parentElement.clientWidth;
+  bhCanvas.height = 500;
+}
+
+/* ── DISK: each lane is a set of glowing arc segments that rotate ── */
+function initDiskParticles() {
+  diskParticles = [];
+  var lanes = [
+    { r:68,  speed:0.022, color:"#FFFFFF", alpha:0.92, width:1.8, squish:0.28 },
+    { r:95,  speed:0.015, color:"#FFE0A0", alpha:0.80, width:1.4, squish:0.29 },
+    { r:128, speed:0.010, color:"#FF8B30", alpha:0.68, width:1.2, squish:0.30 },
+    { r:165, speed:0.006, color:"#FF2A0A", alpha:0.50, width:1.0, squish:0.30 }
+  ];
+  /* Each lane gets ~12 arc segments spread around the ellipse */
+  lanes.forEach((lane, li) => {
+    var segCount = 14;
+    for (var i = 0; i < segCount; i++) {
+      var baseAngle = (i / segCount) * Math.PI * 2;
+      diskParticles.push({
+        angle: baseAngle,
+        lane: li,
+        r: lane.r + (Math.random() - 0.5) * 6,
+        speed: lane.speed * (0.88 + Math.random() * 0.24),
+        color: lane.color,
+        alpha: lane.alpha * (0.6 + Math.random() * 0.4),
+        width: lane.width * (0.7 + Math.random() * 0.6),
+        squish: lane.squish,
+        arcLen: 0.08 + Math.random() * 0.22  /* arc length in radians */
+      });
+    }
+  });
+}
+
+/* ── JETS: streaking neon lines firing up and down ── */
+function initJetParticles() {
+  jetParticles = [];
+  for (var i = 0; i < 60; i++) {
+    var dir = Math.random() < 0.5 ? 1 : -1;
+    jetParticles.push({
+      x: (Math.random() - 0.5) * 14,
+      y: dir * (42 + Math.random() * 15),
+      len: 8 + Math.random() * 18,
+      vy: dir * (1.8 + Math.random() * 2.2),
+      vx: (Math.random() - 0.5) * 0.3,
+      alpha: 0.7 + Math.random() * 0.3,
+      width: 0.8 + Math.random() * 1.2,
+      color: Math.random() < 0.55 ? "#00D4FF" : "#C084FC",
+      life: Math.floor(Math.random() * 80),
+      maxLife: 55 + Math.random() * 70,
+      dir
+    });
+  }
+}
+
+/* ── HAWKING: short radial line bursts leaking from event horizon ── */
+function initHawkParticles() {
+  hawkParticles = [];
+  for (var i = 0; i < 80; i++) {
+    var angle = Math.random() * Math.PI * 2;
+    var r = 40 + Math.random() * 8;
+    hawkParticles.push({
+      angle,
+      r,
+      speed: 0.12 + Math.random() * 0.22,
+      len: 4 + Math.random() * 10,
+      alpha: 0.5 + Math.random() * 0.5,
+      width: 0.6 + Math.random() * 0.8,
+      color: "#C084FC",
+      life: Math.floor(Math.random() * 80),
+      maxLife: 60 + Math.random() * 60
+    });
+  }
+}
+
+/* ── SPIRAL: a glowing line that traces inward toward singularity ── */
+function spawnSpiralIn(tier) {
+  var cx = bhCanvas.width / 2, cy = bhCanvas.height / 2;
+  var startAngle = Math.random() * Math.PI * 2;
+  /* one spiral arm = array of connected line segments */
+  spiralParticles.push({
+    angle: startAngle,
+    r: 230,
+    spiralSpeed: 0.055,
+    inSpeed: 0.975,
+    color: TIERS[tier].color,
+    alpha: 1.0,
+    width: 1.5,
+    life: 0,
+    cx, cy,
+    /* trail: last N positions for drawing a line */
+    trail: [],
+    maxTrail: 28
+  });
+}
+
+function drawBH(t) {
+  var W = bhCanvas.width, H = bhCanvas.height;
+  var cx = W / 2, cy = H / 2;
+  bhCtx.clearRect(0, 0, W, H);
+
+  /* helper: neon line stroke with glow */
+  function neonLine(x1,y1,x2,y2,col,alpha,width,blur) {
+    bhCtx.save();
+    bhCtx.globalAlpha = alpha * 0.35;
+    bhCtx.strokeStyle = col;
+    bhCtx.lineWidth = width + blur;
+    bhCtx.shadowColor = col; bhCtx.shadowBlur = blur * 4;
+    bhCtx.beginPath(); bhCtx.moveTo(x1,y1); bhCtx.lineTo(x2,y2); bhCtx.stroke();
+    bhCtx.globalAlpha = alpha;
+    bhCtx.lineWidth = width;
+    bhCtx.shadowBlur = blur * 1.5;
+    bhCtx.beginPath(); bhCtx.moveTo(x1,y1); bhCtx.lineTo(x2,y2); bhCtx.stroke();
+    bhCtx.restore();
+  }
+
+  /* ── ORBIT RING GUIDES — bright neon ellipses, one per tier ── */
+  [[190,0.30,"#FF6B1A"],[150,0.40,"#FF2020"],[118,0.55,"#FFFFFF"]].forEach(([r,alpha,col],i) => {
+    bhCtx.save();
+    bhCtx.shadowColor = col; bhCtx.shadowBlur = 14;
+    bhCtx.strokeStyle = col;
+    bhCtx.globalAlpha = alpha * (0.75 + 0.25 * Math.sin(t * 1.1 + i * 1.4));
+    bhCtx.lineWidth = i === 2 ? 1.2 : 1.0;
+    bhCtx.setLineDash([6, 10]);
+    bhCtx.beginPath(); bhCtx.ellipse(cx, cy, r, r * 0.3, 0, 0, Math.PI * 2);
+    bhCtx.stroke();
+    bhCtx.setLineDash([]);
+    bhCtx.restore();
+  });
+
+  /* ── ACCRETION DISK LANES — glowing arc segments rotating ── */
+  diskParticles.forEach(p => {
+    p.angle += p.speed;
+    /* draw arc as a stroked ellipse arc */
+    var startA = p.angle;
+    var endA   = p.angle + p.arcLen;
+    /* back-half dimmed, front-half full */
+    var midA = p.angle + p.arcLen / 2;
+    var frontFactor = Math.sin(midA) < 0 ? 0.45 : 1.0;
+    bhCtx.save();
+    bhCtx.shadowColor = p.color; bhCtx.shadowBlur = 10;
+    bhCtx.strokeStyle = p.color;
+    bhCtx.globalAlpha = p.alpha * frontFactor;
+    bhCtx.lineWidth = p.width * 1.8; /* glow halo */
+    /* draw as manual arc on squished ellipse via transform */
+    bhCtx.beginPath();
+    bhCtx.save();
+    bhCtx.translate(cx, cy);
+    bhCtx.scale(1, p.squish);
+    bhCtx.arc(0, 0, p.r, startA, endA);
+    bhCtx.restore();
+    bhCtx.stroke();
+    /* bright core line */
+    bhCtx.globalAlpha = p.alpha * frontFactor * 0.9;
+    bhCtx.lineWidth = p.width * 0.7;
+    bhCtx.shadowBlur = 4;
+    bhCtx.beginPath();
+    bhCtx.save();
+    bhCtx.translate(cx, cy);
+    bhCtx.scale(1, p.squish);
+    bhCtx.arc(0, 0, p.r, startA, endA);
+    bhCtx.restore();
+    bhCtx.stroke();
+    bhCtx.restore();
+  });
+
+  /* ── STAKE ORBIT LINES — a short bright arc that orbits a tier ring ── */
+  stakeOrbitDots.forEach(d => {
+    d.angle += d.speed;
+    var arcLen = 0.18 + Math.min(0.5, d.size * 0.06);
+    var frontFactor = Math.sin(d.angle + arcLen/2) < 0 ? 0.4 : 1.0;
+    bhCtx.save();
+    bhCtx.shadowColor = d.color; bhCtx.shadowBlur = 18;
+    bhCtx.strokeStyle = d.color;
+    bhCtx.globalAlpha = 0.9 * frontFactor;
+    bhCtx.lineWidth = 1.5 + d.size * 0.2;
+    bhCtx.beginPath();
+    bhCtx.save(); bhCtx.translate(cx, cy); bhCtx.scale(1, 0.3);
+    bhCtx.arc(0, 0, d.r, d.angle, d.angle + arcLen);
+    bhCtx.restore(); bhCtx.stroke();
+    /* leading tip — a short bright flash */
+    var tipX = cx + Math.cos(d.angle + arcLen) * d.r;
+    var tipY = cy + Math.sin(d.angle + arcLen) * d.r * 0.3;
+    bhCtx.globalAlpha = frontFactor * 0.95;
+    bhCtx.shadowBlur = 24;
+    bhCtx.lineWidth = 2.5 + d.size * 0.25;
+    bhCtx.beginPath();
+    bhCtx.save(); bhCtx.translate(cx, cy); bhCtx.scale(1, 0.3);
+    bhCtx.arc(0, 0, d.r, d.angle + arcLen - 0.05, d.angle + arcLen);
+    bhCtx.restore(); bhCtx.stroke();
+    bhCtx.restore();
+  });
+
+  /* ── BLACK HOLE — pure void circle ── */
+  /* outer glow ring */
+  bhCtx.save();
+  bhCtx.shadowColor = "#FF4010"; bhCtx.shadowBlur = 30;
+  bhCtx.strokeStyle = "rgba(255,60,10,0.35)";
+  bhCtx.lineWidth = 2;
+  bhCtx.beginPath(); bhCtx.arc(cx, cy, 42, 0, Math.PI*2); bhCtx.stroke();
+  bhCtx.restore();
+  /* solid black disk */
+  bhCtx.beginPath(); bhCtx.arc(cx, cy, 41, 0, Math.PI*2);
+  bhCtx.fillStyle = "#000000"; bhCtx.fill();
+  /* lensing shimmer rings */
+  for (var li = 0; li < 3; li++) {
+    var lr = 43 + li * 3;
+    var la = (0.55 - li * 0.15) * (0.65 + 0.35 * Math.sin(t * 2.4 + li * 0.9));
+    bhCtx.save();
+    bhCtx.strokeStyle = `rgba(255,${120-li*30},${30-li*8},${la})`;
+    bhCtx.shadowColor = "#FF3010"; bhCtx.shadowBlur = 8;
+    bhCtx.lineWidth = 0.8;
+    bhCtx.beginPath(); bhCtx.arc(cx, cy, lr, 0, Math.PI*2); bhCtx.stroke();
+    bhCtx.restore();
+  }
+
+  /* ── HAWKING RADIATION — short radial neon lines leaking outward ── */
+  hawkParticles.forEach(p => {
+    p.life++;
+    if (p.life > p.maxLife) {
+      p.angle = Math.random() * Math.PI * 2;
+      p.r = 42 + Math.random() * 6;
+      p.life = 0; p.maxLife = 50 + Math.random() * 60;
+    }
+    p.r += p.speed;
+    var fade = Math.pow(1 - p.life / p.maxLife, 0.6);
+    var x1 = cx + Math.cos(p.angle) * p.r;
+    var y1 = cy + Math.sin(p.angle) * p.r;
+    var x2 = cx + Math.cos(p.angle) * (p.r + p.len * (0.4 + p.life / p.maxLife * 0.6));
+    var y2 = cy + Math.sin(p.angle) * (p.r + p.len * (0.4 + p.life / p.maxLife * 0.6));
+    neonLine(x1,y1,x2,y2, p.color, p.alpha * fade, p.width, 6);
+  });
+
+  /* ── RELATIVISTIC JETS — vertical neon line streaks ── */
+  jetParticles.forEach(p => {
+    p.life++;
+    if (p.life > p.maxLife) {
+      p.x  = (Math.random() - 0.5) * 12;
+      p.y  = p.dir * (43 + Math.random() * 14);
+      p.vy = p.dir * (2.0 + Math.random() * 2.5);
+      p.vx = (Math.random() - 0.5) * 0.3;
+      p.len = 10 + Math.random() * 22;
+      p.life = 0; p.maxLife = 50 + Math.random() * 65;
+    }
+    p.x += p.vx; p.y += p.vy * (1 + p.life / p.maxLife * 0.6);
+    p.vx *= 0.994;
+    var fade = 1 - p.life / p.maxLife;
+    var x1 = cx + p.x, y1 = cy + p.y;
+    var x2 = cx + p.x - p.vx * p.len * 0.5;
+    var y2 = cy + p.y - p.vy * (p.len / (Math.abs(p.vy) + 0.1));
+    neonLine(x1,y1,x2,y2, p.color, p.alpha * fade, p.width, 8);
+  });
+
+  /* ── SPIRAL-IN LINES — a glowing trail that coils into the singularity ── */
+  spiralParticles = spiralParticles.filter(p => {
+    p.angle += p.spiralSpeed;
+    p.r     *= p.inSpeed;
+    if (p.r < 43) return false;
+    p.alpha *= 0.992;
+    if (p.alpha < 0.02) return false;
+    var x = p.cx + Math.cos(p.angle) * p.r;
+    var y = p.cy + Math.sin(p.angle) * p.r * 0.35;
+    p.trail.push({x, y});
+    if (p.trail.length > p.maxTrail) p.trail.shift();
+    if (p.trail.length < 2) return true;
+    /* draw trail as connected line segments, fading toward tail */
+    for (var i = 1; i < p.trail.length; i++) {
+      var frac = i / p.trail.length;
+      neonLine(p.trail[i-1].x, p.trail[i-1].y,
+               p.trail[i].x,   p.trail[i].y,
+               p.color, p.alpha * frac * frac, p.width * frac, 10);
+    }
+    return true;
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   TICKER
+═══════════════════════════════════════════════ */
+var tData = [
+  {sym:"DARK",  v:0.0000124, col:"#FF6B1A"}, {sym:"BTC",   v:67420, col:"#FFB830"},
+  {sym:"ETH",   v:3214,      col:"#C084FC"}, {sym:"XRP",   v:0.612, col:"#00D4FF"},
+  {sym:"VOID",  v:0.000088,  col:"#FF2020"}, {sym:"SING",  v:0.0042,col:"#FFFFFF"},
+  {sym:"BNB",   v:418,       col:"#FF6B1A"}, {sym:"SOL",   v:142,   col:"#FF2020"},
+  {sym:"DARK TVL",v:2840000, col:"#FFB830"}, {sym:"DARK APY",v:248, col:"#C084FC"},
+  {sym:"XRPL",  v:0.51,      col:"#00D4FF"}
+];
+var tChg = tData.map(() => 0);
+
+function buildTicker() {
+  var html = tData.map((t, i) => {
+    var up = tChg[i] >= 0;
+    var fmt = t.v < 0.01 ? t.v.toFixed(7) : t.v < 1 ? t.v.toFixed(4) : t.v < 100 ? t.v.toFixed(2) : t.v.toLocaleString();
+    return `<div class="tick-item">
+      <div class="tick-dot" style="background:${t.col};box-shadow:0 0 5px ${t.col}"></div>
+      <span class="tick-sym">${t.sym}</span>
+      <span class="tick-val">${fmt}</span>
+      <span class="tick-chg ${up ? "tick-up" : "tick-dn"}">${(up?"+":"")+tChg[i].toFixed(2)}%</span>
+    </div>`;
+  }).join("");
+  var el = document.getElementById("tickerInner");
+  el.innerHTML = html + html;
+}
+
+function updateTicker() {
+  tData.forEach((t, i) => {
+    var m = (Math.random() - 0.49) * 0.5;
+    t.v = Math.max(t.v * 0.5, t.v * (1 + m / 100));
+    tChg[i] = Math.max(-8, Math.min(8, tChg[i] + m * 0.12));
+  });
+  /* update DARK price in header */
+  darkPrice = tData[0].v;
+  darkPriceChg = tChg[0];
+  document.getElementById("hdr-price").textContent = "$" + darkPrice.toFixed(7);
+  var up = darkPriceChg >= 0;
+  var chgEl = document.getElementById("hdr-chg");
+  chgEl.textContent = (up ? "▲ +" : "▼ ") + Math.abs(darkPriceChg).toFixed(2) + "%";
+  chgEl.className = "dark-price-chg " + (up ? "cv-p" : "cv-c");
+  buildTicker();
+}
+
+/* ═══════════════════════════════════════════════
+   SPARKLINES
+═══════════════════════════════════════════════ */
+function buildSparkline(id, col, data) {
+  if (sparkCharts[id]) { try { sparkCharts[id].destroy(); } catch(e) {} }
+  var c = document.getElementById(id); if (!c) return;
+  var pw = c.parentElement ? c.parentElement.clientWidth || 80 : 80;
+  c.width = pw; c.height = 26; c.style.height = "26px"; c.style.maxHeight = "26px";
+  sparkCharts[id] = new Chart(c.getContext("2d"), {
+    type: "line",
+    data: { labels: data.map((_,i) => i), datasets: [{ data, borderColor: col, borderWidth: 1.2, pointRadius: 0, fill: true, backgroundColor: col + "18", tension: 0.4 }] },
+    options: { responsive: false, maintainAspectRatio: false, animation: false, scales: { x: { display: false }, y: { display: false, min: 0 } }, plugins: { legend: { display: false } } }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   WAVE CHART
+═══════════════════════════════════════════════ */
+function buildWaveChart() {
+  var ctx = document.getElementById("waveChart").getContext("2d");
+  waveChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: Array(60).fill(""),
+      datasets: [{
+        data: waveData, borderColor: "#FF6B1A", borderWidth: 1.5, pointRadius: 0,
+        fill: true, backgroundColor: "rgba(255,107,26,.06)", tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      scales: { x: { display: false }, y: { display: false, min: 0 } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   TIER CARDS
+═══════════════════════════════════════════════ */
+function buildTierCards() {
+  var wrap = document.getElementById("tierCards");
+  wrap.innerHTML = TIERS.map(t => `
+    <div class="tier-card ${t.cls}" id="tc-${t.id}" onclick="selectTier(${t.id})" style="color:${t.color}">
+      <div class="tc-name">${t.name}</div>
+      <div class="tc-sub">Orbit Tier ${t.id}</div>
+      <div class="tc-orbit">
+        <div class="tc-ring tc-ring-1"></div>
+        <div class="tc-ring tc-ring-2"></div>
+        <div class="tc-dot"></div>
+      </div>
+      <div class="tc-stats">
+        <div class="tc-stat"><div class="tc-sk">Staked</div><div class="tc-sv" id="tc-staked-${t.id}">0</div></div>
+        <div class="tc-stat"><div class="tc-sk">Positions</div><div class="tc-sv" id="tc-count-${t.id}">0</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="tc-mult">× ${t.mult.toFixed(1)} multiplier</div>
+      </div>
+      <div class="tc-lock">${t.lockDays}-day lock period</div>
+      <div class="tc-temp"><div class="tc-temp-fill" id="tc-temp-${t.id}" style="width:${10 + t.id * 30}%"></div></div>
+    </div>
+  `).join("");
+  selectTier(0);
+}
+
+function selectTier(id) {
+  selectedTier = id;
+  TIERS.forEach(t => {
+    var el = document.getElementById("tc-" + t.id);
+    if (el) el.classList.toggle("selected", t.id === id);
+  });
+  var t = TIERS[id];
+  var disp = document.getElementById("selTierDisplay");
+  disp.innerHTML = `
+    <span style="color:${t.color};text-shadow:0 0 10px ${t.glow};font-size:11px;font-weight:800">${t.name}</span>
+    <span style="color:var(--tx2);font-size:10px">×${t.mult} · ${t.lockDays}d lock</span>
+  `;
+}
+
+/* ═══════════════════════════════════════════════
+   LOG + FEED
+═══════════════════════════════════════════════ */
+function log(msg, type = "if") {
+  var box = document.getElementById("logBox");
+  var r = document.createElement("div"); r.className = "logrow";
+  r.innerHTML = `<span class="lt2">${new Date().toLocaleTimeString()}</span><span class="lm2 ${type}">${msg}</span>`;
+  box.appendChild(r); box.scrollTop = box.scrollHeight;
+}
+
+function addFeed(icon, title, sub, col, txHash) {
+  var feed = document.getElementById("feedBody");
+  var t = new Date().toLocaleTimeString();
+  var subHtml = txHash
+    ? `${sub} · <a href="${EXPLORER}${txHash}" target="_blank" style="color:var(--photon);font-size:10px">View Tx ↗</a>`
+    : sub;
+  var item = document.createElement("div"); item.className = "feed-item";
+  item.innerHTML = `<div class="fi-icon">${icon}</div><div class="fi-body"><div class="fi-title" style="${col?"color:"+col:""}">${title}</div><div class="fi-sub">${subHtml}</div></div><div class="fi-time">${t}</div>`;
+  feed.insertBefore(item, feed.firstChild);
+  if (feed.children.length > 40) feed.removeChild(feed.lastChild);
+}
+
+function pulse(id) {
+  var el = document.getElementById(id); if (!el) return;
+  el.classList.remove("updated"); void el.offsetWidth; el.classList.add("updated");
+}
+
+/* ═══════════════════════════════════════════════
+   INJECT STAKE (SIMULATION)
+═══════════════════════════════════════════════ */
+function injectStake() {
+  var amt   = parseInt(document.getElementById("sl-amt").value);
+  var speed = parseFloat(document.getElementById("sl-speed").value);
+  var tier  = selectedTier;
+  var t     = TIERS[tier];
+  var id    = stakeCounter++;
+  var now   = Date.now();
+
+  var stake = {
+    id, amount: amt, tier, color: t.color, glow: t.glow,
+    stakedAt: now, lockEnds: now + t.lockDays * 86400 * 1000 / (speed * 60),
+    lastClaimed: now, pendingYield: 0, yieldPerSec: (amt / 1000) * baseYieldRate * t.mult * speed,
+    complete: false, speed
+  };
+  stakes.push(stake);
+
+  /* add orbit dot to BH */
+  var orbitR = [190, 150, 118][tier];
+  stakeOrbitDots.push({
+    angle: Math.random() * Math.PI * 2,
+    r: orbitR,
+    speed: [0.006, 0.010, 0.016][tier],
+    color: t.color,
+    glow: t.glow,
+    size: 3 + Math.min(6, amt / 5000),
+    stakeId: id
+  });
+
+  /* spiral-in animation */
+  spawnSpiralIn(tier);
+
+  /* update tier stats */
+  tierStats[tier].totalStaked += amt;
+  tierStats[tier].stakeCount++;
+  tierStats[tier].temp = Math.min(1, tierStats[tier].temp + 0.2);
+
+  addFeed("☠", `Stake #${id} Injected`, `${amt.toLocaleString()} DARK → ${t.name}`, t.color);
+  log(`Stake #${id}: ${amt.toLocaleString()} DARK → ${t.name} (×${t.mult}) · speed ${speed}×`, "ok");
+  pulse("mc-stakes"); pulse("mc-staked");
+}
+
+function claimAllYield() {
+  var total = stakes.filter(s => !s.complete).reduce((a, s) => a + s.pendingYield, 0);
+  if (total < 0.0001) { log("No pending yield to claim", "wn"); return; }
+  stakes.forEach(s => { if (!s.complete) { totalYieldPaid += s.pendingYield; s.pendingYield = 0; s.lastClaimed = Date.now(); } });
+  /* hawking burst */
+  triggerYieldBurst();
+  addFeed("✦", "Yield Claimed", `${total.toFixed(4)} DARK claimed`, "var(--hawking)");
+  log(`Claimed ${total.toFixed(4)} DARK yield across all positions`, "hk");
+  pulse("mc-yield"); pulse("mc-paid");
+}
+
+function triggerYieldBurst() {
+  var b = document.getElementById("yieldBurst");
+  b.style.opacity = "1";
+  setTimeout(() => { b.style.opacity = "0"; }, 600);
+  /* spawn extra hawk particles */
+  for (var i = 0; i < 40; i++) {
+    var ang = Math.random() * Math.PI * 2, r = 40 + Math.random() * 5;
+    hawkParticles.push({
+      x: Math.cos(ang) * r, y: Math.sin(ang) * r,
+      vx: Math.cos(ang) * (0.3 + Math.random() * 0.5),
+      vy: Math.sin(ang) * (0.3 + Math.random() * 0.5),
+      alpha: 0.9, size: 1.5 + Math.random() * 1.5, color: "#C084FC",
+      life: 0, maxLife: 40 + Math.random() * 30
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   SIMULATION TICK (250ms)
+═══════════════════════════════════════════════ */
+var hawkTemp = 0;
+
+function simTick() {
+  globalTime += 0.25;
+  var now = Date.now();
+
+  /* accrue yield */
+  var totalStaked = 0, totalYield = 0;
+  stakes.forEach(s => {
+    if (s.complete) return;
+    var dt = 0.25;
+    s.pendingYield += s.yieldPerSec * dt;
+    totalStaked += s.amount;
+    totalYield += s.pendingYield;
+    /* auto-complete lock (sim) */
+    if (now > s.lockEnds) s.lockColor = "var(--plasma)";
+  });
+
+  /* hawking temp */
+  hawkTemp += (totalStaked > 0 ? 0.008 : -0.015);
+  hawkTemp = Math.max(0.1, Math.min(12, hawkTemp + Math.sin(globalTime * 0.3) * 0.02));
+
+  /* top metrics */
+  var activeStakes = stakes.filter(s => !s.complete).length;
+  var apyVal = 0;
+  if (activeStakes > 0) {
+    var avgMult = stakes.filter(s=>!s.complete).reduce((a,s) => a + TIERS[s.tier].mult, 0) / activeStakes;
+    apyVal = baseYieldRate * avgMult * 3600 * 24 * 365 * 100;
+  }
+
+  document.getElementById("m-staked").textContent  = Math.round(totalStaked).toLocaleString();
+  document.getElementById("m-yield").textContent   = totalYield.toFixed(3);
+  document.getElementById("m-apy").textContent     = apyVal.toFixed(1);
+  document.getElementById("m-stakes").textContent  = activeStakes;
+  document.getElementById("m-temp").textContent    = hawkTemp.toFixed(1);
+  document.getElementById("m-paid").textContent    = Math.round(totalYieldPaid).toLocaleString();
+
+  /* sparklines */
+  stakedHist.push(totalStaked); stakedHist.shift();
+  yieldHist.push(totalYield); yieldHist.shift();
+  apyHist.push(apyVal); apyHist.shift();
+  buildSparkline("spark-staked", "#FF6B1A", stakedHist);
+  buildSparkline("spark-yield",  "#C084FC", yieldHist);
+  buildSparkline("spark-apy",    "#FFB830", apyHist);
+
+  if (Math.round(globalTime * 4) % 12 === 0) ["mc-staked","mc-yield","mc-apy"].forEach(pulse);
+
+  /* tier card stats */
+  TIERS.forEach(t => {
+    var ts = tierStats[t.id];
+    ts.temp = Math.max(0.05 + t.id * 0.15, ts.temp * 0.998);
+    var countEl = document.getElementById("tc-count-" + t.id);
+    var stakedEl = document.getElementById("tc-staked-" + t.id);
+    var tempEl = document.getElementById("tc-temp-" + t.id);
+    if (countEl) countEl.textContent = stakes.filter(s=>!s.complete&&s.tier===t.id).length;
+    if (stakedEl) stakedEl.textContent = Math.round(ts.totalStaked).toLocaleString();
+    if (tempEl) tempEl.style.width = Math.min(100, (ts.temp * 100 * (t.id + 1))).toFixed(0) + "%";
+  });
+
+  /* gravitational wave */
+  var waveVal = Math.random() < 0.03
+    ? 20 + Math.random() * 80  /* spike = yield event */
+    : Math.random() * 4 + Math.sin(globalTime * 0.8) * 2;
+  if (waveVal > 20) {
+    var alert = document.getElementById("waveAlert");
+    alert.classList.add("show");
+    setTimeout(() => alert.classList.remove("show"), 2000);
+    addFeed("⚡", "Gravitational Wave Detected", `Amplitude: ${waveVal.toFixed(1)} µstrain`, "var(--accretion)");
+    log(`Yield event — gravitational wave amplitude ${waveVal.toFixed(1)} µstrain detected`, "wn");
+  }
+  waveData.push(waveVal); waveData.shift();
+  if (waveChart) { waveChart.data.datasets[0].data = [...waveData]; waveChart.update("none"); }
+
+  renderStakeList();
+}
+
+function renderStakeList() {
+  var list = document.getElementById("stakeList");
+  var active = stakes.filter(s => !s.complete);
+  if (!active.length) {
+    list.innerHTML = `<div style="color:var(--mu);font-size:12px;padding:16px 0;text-align:center;font-family:'Share Tech Mono',monospace">No active stakes — inject above</div>`;
+    return;
+  }
+  list.innerHTML = active.map(s => {
+    var now = Date.now();
+    var elapsed = now - s.stakedAt;
+    var total = s.lockEnds - s.stakedAt;
+    var pct = Math.min(100, (elapsed / total) * 100);
+    var remaining = Math.max(0, s.lockEnds - now);
+    var remStr = remaining > 3600000
+      ? Math.floor(remaining / 3600000) + "h"
+      : remaining > 60000
+        ? Math.floor(remaining / 60000) + "m"
+        : "Unlocked";
+    return `<div class="stake-item">
+      <div class="si-dot" style="background:${s.color};box-shadow:0 0 8px ${s.glow}"></div>
+      <div class="si-body">
+        <div class="si-top">
+          <span class="si-name">${TIERS[s.tier].name} #${s.id}</span>
+          <span class="si-amt">${s.amount.toLocaleString()} DARK</span>
+        </div>
+        <div class="si-yield" style="color:${s.color};text-shadow:0 0 8px ${s.glow}">
+          ✦ ${s.pendingYield.toFixed(5)} DARK pending
+        </div>
+        <div class="si-prog"><div class="si-pfill" style="width:${pct.toFixed(1)}%;background:${s.color}"></div></div>
+        <div class="si-meta">
+          <span class="si-time">${remStr} remaining · ${pct.toFixed(0)}%</span>
+          <button class="si-btn" onclick="claimSingle(${s.id})">✦ Claim</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function claimSingle(id) {
+  var s = stakes.find(x => x.id === id);
+  if (!s || s.pendingYield < 0.00001) { log("No yield to claim on stake #" + id, "wn"); return; }
+  var amt = s.pendingYield;
+  totalYieldPaid += amt;
+  s.pendingYield = 0;
+  s.lastClaimed = Date.now();
+  triggerYieldBurst();
+  addFeed("✦", `Stake #${id} Yield Claimed`, `${amt.toFixed(5)} DARK`, "var(--hawking)");
+  log(`Stake #${id}: claimed ${amt.toFixed(5)} DARK`, "hk");
+}
+
+/* ═══════════════════════════════════════════════
+   READ FUNCTIONS
+═══════════════════════════════════════════════ */
+function queryStake() {
+  var id = parseInt(document.getElementById("q-stakeId").value);
+  var out = document.getElementById("stakeOut");
+  if (isNaN(id) || id < 0) { smsg(out, "Enter a valid stake ID", "er"); return; }
+  if (!contract) {
+    var s = stakes.find(x => x.id === id);
+    if (!s) { smsg(out, "Stake #" + id + " not found in simulation", "er"); return; }
+    rows(out, [
+      ["Stake ID", "#" + s.id],
+      ["Amount", s.amount.toLocaleString() + " DARK", "ac"],
+      ["Tier", TIERS[s.tier].name],
+      ["Pending Yield", s.pendingYield.toFixed(6) + " DARK", "hk"],
+      ["Lock Ends", new Date(s.lockEnds).toLocaleTimeString()],
+      ["Complete", s.complete ? "YES" : "NO"]
+    ]);
+    log("Stake #" + id + " queried (simulation)", "if");
+    return;
+  }
+  smsg(out, "Querying…", "pn");
+  contract.getStake(id)
+    .then(r => {
+      rows(out, [
+        ["Amount", r.amount.toString() + " DARK", "ac"],
+        ["Tier", TIERS[r.tier]?.name || r.tier.toString()],
+        ["Staked At", new Date(r.stakedAt.toNumber() * 1000).toLocaleString()],
+        ["Lock Ends", new Date(r.lockEndsAt.toNumber() * 1000).toLocaleString()],
+        ["Complete", r.complete ? "YES" : "NO"]
+      ]);
+      log("Stake #" + id + " queried on-chain", "ok");
+    })
+    .catch(e => smsg(out, "Failed: " + (e.reason || e.message || e), "er"));
+}
+
+function queryYield() {
+  var id = parseInt(document.getElementById("q-yieldId").value);
+  var out = document.getElementById("yieldOut");
+  if (isNaN(id) || id < 0) { smsg(out, "Enter a valid stake ID", "er"); return; }
+  if (!contract) {
+    var s = stakes.find(x => x.id === id);
+    if (!s) { smsg(out, "Stake #" + id + " not found", "er"); return; }
+    rows(out, [["Pending Yield", s.pendingYield.toFixed(8) + " DARK", "hk"]]);
+    return;
+  }
+  smsg(out, "Querying…", "pn");
+  contract.getPendingYield(id)
+    .then(r => { rows(out, [["Pending Yield", r.toString() + " (wei)", "hk"]]); log("Yield #" + id + " on-chain", "ok"); })
+    .catch(e => smsg(out, "Failed: " + (e.reason || e.message || e), "er"));
+}
+
+function queryTier() {
+  var id = parseInt(document.getElementById("q-tierId").value);
+  var out = document.getElementById("tierOut");
+  if (isNaN(id) || id < 0 || id > 2) { smsg(out, "Enter tier 0–2", "er"); return; }
+  if (!contract) {
+    var t = TIERS[id], ts = tierStats[id];
+    rows(out, [
+      ["Name", t.name],
+      ["Lock Period", t.lockDays + " days"],
+      ["Multiplier", t.mult + "×", "ac"],
+      ["Total Staked", ts.totalStaked.toLocaleString() + " DARK"],
+      ["Positions", ts.stakeCount.toString()]
+    ]);
+    log("Tier " + id + " queried (simulation)", "if");
+    return;
+  }
+  smsg(out, "Querying…", "pn");
+  contract.getTier(id)
+    .then(r => {
+      rows(out, [
+        ["Name", r.name],
+        ["Lock Days", r.lockDays.toString()],
+        ["Multiplier", (r.multiplierBps.toNumber() / 100).toFixed(1) + "×", "ac"],
+        ["Total Staked", r.totalStaked.toString()],
+        ["Active", r.active ? "YES" : "NO"]
+      ]);
+      log("Tier " + id + " on-chain", "ok");
+    })
+    .catch(e => smsg(out, "Failed: " + (e.reason || e.message || e), "er"));
+}
+
+function queryTotalStaked() {
+  var out = document.getElementById("totalOut");
+  if (!contract) {
+    var total = stakes.filter(s=>!s.complete).reduce((a,s)=>a+s.amount,0);
+    rows(out, [["Total Staked", total.toLocaleString() + " DARK", "ac"]]);
+    return;
+  }
+  smsg(out, "Querying…", "pn");
+  contract.getTotalStaked()
+    .then(r => { rows(out, [["Total Staked", r.toString() + " DARK", "ac"]]); log("Total staked on-chain", "ok"); })
+    .catch(e => smsg(out, "Failed: " + (e.reason || e.message || e), "er"));
+}
+
+/* ═══════════════════════════════════════════════
+   TX RUNNER
+═══════════════════════════════════════════════ */
+async function runTx(opts) {
+  if (txInFlight) { log("Tx already in flight", "wn"); return; }
+  txInFlight = true;
+  opts.steps.style.display = "flex";
+  var s = [opts.s1, opts.s2, opts.s3, opts.s4];
+  function setStep(i, state) { s.forEach((el, j) => { el.className = "tx-step" + (j < i ? " done" : j === i ? " " + state : ""); }); }
+  /* XRPL EVM: no eth_estimateGas, no EIP-1559 — always use legacy + manual gas */
+  var OVERRIDES = {
+    gasLimit: 300000,
+    gasPrice: ethers.utils.parseUnits("100", "gwei"),
+    type: 0
+  };
+  try {
+    setStep(0, "active");
+    if (opts.gasEst)  opts.gasEst.textContent  = "300,000";
+    if (opts.gasCost) opts.gasCost.textContent  = "0.03 XRP";
+    if (opts.gasPreview) opts.gasPreview.style.display = "block";
+    log("Gas: 300000 (100 gwei · XRPL EVM fixed)", "if");
+    setStep(0, "done"); setStep(1, "active");
+    var tx = await opts.fn(...opts.args, OVERRIDES);
+    log("Tx: " + tx.hash, "if");
+    addFeed("📡", opts.label + " Broadcast", tx.hash.slice(0,12) + "…", "var(--photon)", tx.hash);
+    setStep(1, "done"); setStep(2, "active");
+    var receipt = await tx.wait();
+    setStep(2, "done"); setStep(3, "active");
+    await new Promise(r => setTimeout(r, 400));
+    setStep(3, "done");
+    log(opts.label + " confirmed — block " + receipt.blockNumber, "ok");
+    addFeed("✅", opts.label + " Confirmed", "Block " + receipt.blockNumber, "var(--plasma)", tx.hash);
+    if (opts.onSuccess) opts.onSuccess(receipt);
+  } catch(e) {
+    var fi = s.findIndex(el => el.className.includes("active"));
+    setStep(fi >= 0 ? fi : 0, "fail");
+    log(opts.label + " failed: " + (e.reason || e.message || "unknown"), "er");
+    addFeed("❌", opts.label + " Failed", e.reason || e.message || "Unknown", "var(--corona)");
+  } finally { txInFlight = false; }
+}
+
+async function writeStake() {
+  if (!contract) { log("Connect wallet first", "wn"); return; }
+  var amtRaw = document.getElementById("w-amount").value.trim();
+  var tierRaw = document.getElementById("w-tier").value;
+  if (!amtRaw || tierRaw === "" || tierRaw === null) { log("Fill in all fields", "wn"); return; }
+  var amt  = ethers.utils.parseEther(amtRaw);   /* convert to 18-decimal wei */
+  var tier = parseInt(tierRaw);
+  await runTx({ fn: contract.stake.bind(contract), args: [amt, tier], label: "stake",
+    steps: document.getElementById("stakeTxSteps"),
+    s1:document.getElementById("sk1"),s2:document.getElementById("sk2"),s3:document.getElementById("sk3"),s4:document.getElementById("sk4"),
+    gasEst:document.getElementById("stakeGasEst"),gasCost:document.getElementById("stakeGasCost"),gasPreview:document.getElementById("stakeGasPreview"),
+    onSuccess: async (receipt) => {
+      injectStake(); /* update sim visual */
+      /* also read real stakeCount from chain and log it */
+      try {
+        var count = await contract.stakeCount();
+        log("On-chain stakeCount now: " + count.toString(), "if");
+      } catch(e) {}
+    } });
+}
+async function writeUnstake() {
+  if (!contract) { log("Connect wallet first", "wn"); return; }
+  var id = document.getElementById("w-unstakeId").value; if (!id) { log("Enter stake ID", "wn"); return; }
+  await runTx({ fn: contract.unstake.bind(contract), args: [id], label: "unstake",
+    steps:document.getElementById("unstakeTxSteps"),
+    s1:document.getElementById("us1"),s2:document.getElementById("us2"),s3:document.getElementById("us3"),s4:document.getElementById("us4"),
+    gasEst:document.getElementById("unstakeGasEst"),gasCost:document.getElementById("unstakeGasCost"),gasPreview:document.getElementById("unstakeGasPreview") });
+}
+async function writeClaim() {
+  if (!contract) { log("Connect wallet first", "wn"); return; }
+  var id = document.getElementById("w-claimId").value; if (!id) { log("Enter stake ID", "wn"); return; }
+  await runTx({ fn: contract.claimYield.bind(contract), args: [id], label: "claimYield",
+    steps:document.getElementById("claimTxSteps"),
+    s1:document.getElementById("cl1"),s2:document.getElementById("cl2"),s3:document.getElementById("cl3"),s4:document.getElementById("cl4"),
+    gasEst:document.getElementById("claimGasEst"),gasCost:document.getElementById("claimGasCost"),gasPreview:document.getElementById("claimGasPreview"),
+    onSuccess: () => claimSingle(parseInt(id)) });
+}
+async function writeSetMultiplier() {
+  if (!contract) { log("Connect wallet first", "wn"); return; }
+  var tier = document.getElementById("w-multTier").value, val = document.getElementById("w-multVal").value;
+  if (!tier || !val) { log("Fill in all fields", "wn"); return; }
+  await runTx({ fn: contract.setTierMultiplier.bind(contract), args: [tier, val], label: "setTierMultiplier",
+    steps:document.getElementById("multTxSteps"),
+    s1:document.getElementById("mt1"),s2:document.getElementById("mt2"),s3:document.getElementById("mt3"),s4:document.getElementById("mt4"),
+    gasEst:document.getElementById("multGasEst"),gasCost:document.getElementById("multGasCost"),gasPreview:document.getElementById("multGasPreview") });
+}
+async function writeSetBaseYieldRate() {
+  if (!contract) { log("Connect wallet first", "wn"); return; }
+  var val = document.getElementById("w-baseRate") ? document.getElementById("w-baseRate").value : null;
+  if (!val) { log("Enter base yield rate (bps)", "wn"); return; }
+  await runTx({ fn: contract.setBaseYieldRate.bind(contract), args: [parseInt(val)], label: "setBaseYieldRate",
+    steps:document.getElementById("multTxSteps"),
+    s1:document.getElementById("mt1"),s2:document.getElementById("mt2"),s3:document.getElementById("mt3"),s4:document.getElementById("mt4"),
+    gasEst:document.getElementById("multGasEst"),gasCost:document.getElementById("multGasCost"),gasPreview:document.getElementById("multGasPreview") });
+}
+async function writeTransfer() {
+  if (!contract) { log("Connect wallet first", "wn"); return; }
+  var addr = document.getElementById("w-newOwner").value; if (!addr) { log("Enter address", "wn"); return; }
+  await runTx({ fn: contract.transferOwnership.bind(contract), args: [addr], label: "transferOwnership",
+    steps:document.getElementById("multTxSteps"),
+    s1:document.getElementById("mt1"),s2:document.getElementById("mt2"),s3:document.getElementById("mt3"),s4:document.getElementById("mt4"),
+    gasEst:document.getElementById("multGasEst"),gasCost:document.getElementById("multGasCost"),gasPreview:document.getElementById("multGasPreview") });
+}
+
+/* ═══════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════ */
+function rows(el, data) {
+  el.innerHTML = data.map(([k, v, c="", href=""]) => {
+    var vh = href ? `<a href="${href}" target="_blank" class="ov ${c} link">${v}</a>` : `<span class="ov ${c}">${v}</span>`;
+    return `<div class="or"><span class="ok2">${k}</span>${vh}</div>`;
+  }).join("");
+}
+function smsg(el, msg, c) { el.innerHTML = `<div class="sm2 ${c}">${msg}</div>`; }
+
+/* ═══════════════════════════════════════════════
+   NETWORK
+═══════════════════════════════════════════════ */
+async function updateNetwork() {
+  if (!provider) return;
+  try {
+    var t0    = Date.now();
+    var block = await provider.getBlockNumber();
+    var lat   = Date.now() - t0;
+    document.getElementById("m-block").textContent  = block.toLocaleString();
+    document.getElementById("nm-block").textContent = block.toLocaleString();
+    document.getElementById("nm-lat").textContent   = lat + " ms";
+    pulse("mc-block");
+    var health = lat < 300 ? 100 : lat < 800 ? 65 : 30;
+    var hcol   = health > 70 ? "var(--plasma)" : health > 40 ? "var(--accretion)" : "var(--corona)";
+    var hf = document.getElementById("healthFill");
+    hf.style.width = health + "%"; hf.style.background = hcol;
+  } catch(e) {}
+  /* getGasPrice not supported on XRPL EVM — isolated so block# still updates */
+  try {
+    var gasRaw = await provider.getGasPrice();
+    var gas    = parseFloat(ethers.utils.formatUnits(gasRaw, "gwei")).toFixed(2);
+    document.getElementById("nm-gas").textContent = gas + " gwei";
+  } catch(e) {
+    document.getElementById("nm-gas").textContent = "100 gwei";
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   CONNECT
+═══════════════════════════════════════════════ */
+async function connectWallet() {
+  if (!window.ethereum) { document.getElementById("noMM").classList.add("show"); log("MetaMask not found", "er"); return; }
+  var btn = document.getElementById("connectBtn"); btn.disabled = true; btn.textContent = "Connecting…";
+  try {
+    provider = new ethers.providers.Web3Provider(window.ethereum);
+    await provider.send("eth_requestAccounts", []);
+    signer = provider.getSigner();
+    contract = new ethers.Contract(CONTRACT, ABI, signer);
+    var addr = await signer.getAddress();
+    var net  = await provider.getNetwork();
+    document.getElementById("walletAddr").textContent  = addr.slice(0,6) + "…" + addr.slice(-4);
+    document.getElementById("nm-chain").textContent    = net.chainId;
+    btn.textContent = "Connected ✓"; btn.classList.add("on"); btn.disabled = false;
+    if (net.chainId !== CHAIN_ID) {
+      document.getElementById("chainWarn").classList.add("show");
+      log("Wrong chain: " + net.chainId, "wn");
+    } else {
+      document.getElementById("chainWarn").classList.remove("show");
+      var sp = document.getElementById("statusPill");
+      sp.textContent = "● ONLINE"; sp.className = "sp-pill sp-on";
+    }
+    log("Wallet: " + addr, "ok");
+    addFeed("🔗", "Wallet Connected", addr.slice(0,10) + "…" + addr.slice(-4), "var(--plasma)");
+    await updateNetwork();
+    netInterval = setInterval(updateNetwork, 5000);
+    provider.on("block", bn => {
+      document.getElementById("nm-block").textContent = bn.toLocaleString();
+      document.getElementById("m-block").textContent  = bn.toLocaleString();
+      pulse("mc-block");
+    });
+    window.ethereum.on("accountsChanged", () => connectWallet());
+    window.ethereum.on("chainChanged",    () => connectWallet());
+    /* ── ON-CHAIN EVENT LISTENERS ── */
+    contract.on("Staked", (stakeId, staker, amount, tier, lockEndsAt) => {
+      var tierName = ["Kuiper Belt","Asteroid Belt","Accretion Disk"][tier] || "Unknown";
+      var amt = parseFloat(ethers.utils.formatEther(amount)).toLocaleString();
+      log("On-chain Staked — ID " + stakeId.toString() + " · " + amt + " DARK → " + tierName, "ok");
+      addFeed("⛓", "Staked On-Chain", "ID " + stakeId.toString() + " · " + amt + " DARK → " + tierName, "var(--plasma)");
+      pulse("mc-stakes"); pulse("mc-staked");
+    });
+    contract.on("Unstaked", (stakeId, amount, yieldEarned) => {
+      var amt   = parseFloat(ethers.utils.formatEther(amount)).toLocaleString();
+      var yield_ = parseFloat(ethers.utils.formatEther(yieldEarned)).toFixed(6);
+      log("On-chain Unstaked — ID " + stakeId.toString() + " · " + amt + " DARK · yield " + yield_ + " DARK", "ok");
+      addFeed("⛓", "Unstaked On-Chain", "ID " + stakeId.toString() + " · yield " + yield_ + " DARK", "var(--accretion)");
+    });
+    contract.on("YieldClaimed", (stakeId, staker, amount) => {
+      var amt = parseFloat(ethers.utils.formatEther(amount)).toFixed(6);
+      log("On-chain YieldClaimed — ID " + stakeId.toString() + " · " + amt + " DARK", "ok");
+      addFeed("✦", "Yield Claimed On-Chain", "ID " + stakeId.toString() + " · " + amt + " DARK", "var(--hawking)");
+      pulse("mc-yield"); pulse("mc-paid");
+    });
+    contract.on("TierMultiplierSet", (tier, oldBps, newBps) => {
+      log("TierMultiplierSet — tier " + tier + " · " + oldBps.toString() + " → " + newBps.toString() + " bps", "ok");
+      addFeed("⚙", "Multiplier Updated", "Tier " + tier + ": " + newBps.toString() + " bps", "var(--photon)");
+    });
+    contract.on("BaseYieldRateSet", (oldRate, newRate) => {
+      log("BaseYieldRateSet — " + oldRate.toString() + " → " + newRate.toString() + " bps/sec", "ok");
+      addFeed("⚙", "Base Yield Rate Updated", newRate.toString() + " bps/sec", "var(--photon)");
+    });
+    contract.on("OwnershipTransferred", (prev, next) => {
+      log("OwnershipTransferred → " + next, "wn");
+      addFeed("👑", "Ownership Transferred", next.slice(0,10) + "…", "var(--corona)");
+    });
+    log("Event listeners active: Staked · Unstaked · YieldClaimed · TierMultiplierSet · BaseYieldRateSet · OwnershipTransferred", "if");
+  } catch(e) {
+    btn.textContent = "Initialize"; btn.disabled = false;
+    log("Connect failed: " + (e.message || e), "er");
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN ANIMATION LOOP
+═══════════════════════════════════════════════ */
+var lastStarT = 0;
+function animLoop(ts) {
+  requestAnimationFrame(animLoop);
+  var t = ts * 0.001;
+  drawStars(t);
+  drawBH(t);
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+window.addEventListener("load", () => {
+  if (!window.ethereum) document.getElementById("noMM").classList.add("show");
+  document.getElementById("connectBtn").onclick = connectWallet;
+
+  initStars();
+  resizeBH();
+  initDiskParticles();
+  initJetParticles();
+  initHawkParticles();
+
+  buildTierCards();
+  buildTicker();
+  buildWaveChart();
+
+  requestAnimationFrame(animLoop);
+  setInterval(simTick, 250);
+  setInterval(updateTicker, 3500);
+
+  /* demo stake after short delay */
+  setTimeout(() => {
+    selectTier(2); /* Accretion Disk for the demo */
+    injectStake();
+    selectTier(0);
+    setTimeout(() => {
+      injectStake();
+      log("Demo stakes injected — singularity is live", "ok");
+      addFeed("☠", "Dark Matter Farm Active", "Singularity simulation running — connect wallet for on-chain", "var(--plasma)");
+    }, 800);
+  }, 600);
+});
+</script>
+</body>
+</html>

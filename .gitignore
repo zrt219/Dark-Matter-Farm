@@ -1,0 +1,17 @@
+# Foundry
+out/
+cache/
+broadcast/
+lib/
+
+# Env
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
