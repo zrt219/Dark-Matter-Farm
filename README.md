@@ -367,15 +367,14 @@ cast send $CONTRACT "setBaseYieldRate(uint256)" 5 \
 
 ---
 
-## Completed Projects
+## On-Chain Systems Portfolio
 
 | Project | Description | Status |
 |---------|-------------|--------|
-| **ISR Network** | Intelligence surveillance reconnaissance — on-chain asset tracking, mission lifecycle state machine, multi-tier operator access control | ✅ Live |
-| **COHR LAB** | Semiconductor laser fabrication pipeline — deterministic 6-stage on-chain manufacturing lifecycle, immutable batch tracking from LEC crystal growth to final pigtail | ✅ Live |
-| **U235 Fuel Cycle** | Nuclear fuel cycle pipeline — uranium ore to enriched fuel rod, on-chain traceability across 8 deterministic processing stages | ✅ Live |
-| **ZUC Mine** | Uranium mining operations — reserve tracking, drill intercepts, on-chain production ledger with Chainlink oracle integration | ✅ Live |
-
+| **[ZUC Mine Command Center](https://github.com/zrt219/Zuc-Mine-Command-Center)** | On-chain uranium mining operations dashboard — real-time reserve tracking, miner registry, and contract interaction via a fully frontend-driven command interface | ✅ Live |
+| **[U235 Fuel Cycle](https://github.com/zrt219/-U235-Fuel-Cycle-)** | Nuclear fuel cycle pipeline — uranium ore to enriched fuel rod, deterministic multi-stage processing with full on-chain traceability | ✅ Live |
+| **[ISR Network](https://github.com/zrt219/ISR-Network)** | Intelligence surveillance reconnaissance system — on-chain asset tracking, mission lifecycle state machine, and role-based operator control | ✅ Live |
+| **[Dark Matter Farm](https://github.com/zrt219/Dark-Matter-Farm)** | DeFi yield protocol — experimental high-convexity farming system with custom reward mechanics and on-chain state-driven emissions | ✅ Live |
 ---
 
 ## License
