@@ -1,4 +1,7 @@
 # ☠ DARK MATTER YIELD FARM
+
+<img width="1536" height="437" alt="ChatGPT Image Apr 1, 2026, 04_30_57 AM" src="https://github.com/user-attachments/assets/deaed529-9141-498f-9303-05713c356f6f" />
+
 > Deterministic on-chain staking protocol — three-tier singularity pipeline with immutable lifecycle tracking, event-driven state transitions, and real-time Three.js accretion visualization on XRPL EVM Sidechain.
 
 ![XRPL EVM](https://img.shields.io/badge/XRPL%20EVM-Testnet%201449000-FF6B1A?style=flat-square)
@@ -13,8 +16,12 @@
 
 | | |
 |---|---|
-| **Dashboard** | [dark-matter-farm.surge.sh](https://dark-matter-farm.surge.sh) |
-| **Contract** | [`0x5268A28d...185046Af`](https://explorer.testnet.xrplevm.org/address/0x5268A28d3ceEB367756b88e97001ff38185046Af) · XRPL EVM Testnet |
+| **Dashboard** | https://dark-matter-farm.vercel.app/
+| **Contract on Explorer →** | [`0x5268A28d...185046Af`](https://explorer.testnet.xrplevm.org/address/0x5268A28d3ceEB367756b88e97001ff38185046Af) · XRPL EVM Testnet |
+
+Experimental high-convexity yield system with on-chain state-driven emissions, deployed on XRPL EVM Testnet (Chain ID 1449000).
+
+![ScreenRecorderProject51](https://github.com/user-attachments/assets/435a6380-ff60-40d3-8a7b-5d83ded14844)
 
 ---
 
@@ -30,6 +37,11 @@ The architecture mirrors real-world financial protocol design: per-position owne
 ```
 yield = amount × elapsed(seconds) × baseYieldRateBps × multiplierBps / 10,000²
 ```
+
+
+
+https://github.com/user-attachments/assets/89f593ea-2b1e-43e2-b209-9db4f52cf5d2
+
 
 ---
 
@@ -61,6 +73,18 @@ yield = amount × elapsed(seconds) × baseYieldRateBps × multiplierBps / 10,000
 - ✅ Hardcoded XRPL EVM overrides — `type: 0`, `gasLimit: 300000`, `gasPrice: 100 gwei` on every write
 
 ---
+
+## ⚡ Live Execution
+
+![ScreenRecorderProject53](https://github.com/user-attachments/assets/5dd6a482-1c99-4bba-b06a-b9b8462d69af)
+
+![ScreenRecorderProject56 (1)](https://github.com/user-attachments/assets/e2f5c380-9e1b-4638-888d-44d8c8a07f0e)
+
+<img width="1518" height="1264" alt="chrome_gYNLaEynjz" src="https://github.com/user-attachments/assets/74452b67-34b3-40aa-af39-c596e642f468" />
+
+https://github.com/user-attachments/assets/78979226-bcd2-4af0-bdcd-f206d21be6e3
+
+
 
 ## Contract
 
@@ -171,7 +195,7 @@ function owner() external view returns (address)
 | 3D Visualization | Three.js r128 (CDN) |
 | Charts | Chart.js 4.4.1 (CDN) |
 | Web3 Client | ethers.js v5.7.2 (UMD CDN) |
-| Hosting | Surge.sh |
+| Hosting | Vercel |
 | Fonts | Orbitron · Share Tech Mono · Rajdhani |
 
 ---
